@@ -47,19 +47,21 @@ Every latency, transfer-size, and blocking figure in this Phase 4 report is **br
 | **Three.js / ECharts / MapLibre on Landing** | Eagerly bundled in initial JS | **`0 B`** (lazy-loaded by route/view) | **Eliminated** |
 | **Plotly (`CrossSectionDrawer`) Before Clicking Drawer** | Eagerly bundled in initial JS | **`0 B`** (`1,405,297 B` wire only when opened) | **Deferred 100%** |
 
-### 2.3 Cold Mine Select Stage Trace (`scripts/trace_cold_mine_select.py`, `N=5` Runs)
+### 2.3 Cold Mine Select Stage Trace & Beams WebGL A/B (`scripts/trace_cold_mine_select.py`, `N=5` Each)
 
-Measured via Chrome DevTools Tracing (`devtools.timeline,v8.execute,blink.user_timing`) + `PerformanceResourceTiming` when clicking `Open Workspace` on Dongri Buzurg from `/?route=mine-selection` on single-origin `http://127.0.0.1:8000` (`CacheDisabled: true`):
+Measured via Chrome DevTools Tracing (`devtools.timeline,v8.execute,blink.user_timing`, **CPU throttle: `1×` unthrottled**, `CacheDisabled: true`) across `5` runs clicking `Open Workspace` on Dongri Buzurg from `/?route=mine-selection` on `http://127.0.0.1:8000`. Using a sweep-line disjoint partition on `CrRendererMain` across `[cold-select-start, cold-select-end]`, every run satisfies `scripting + rendering + painting + idle == 100%` of `total_wall_ms`:
 
-| Stage (`N=5` Runs on `127.0.0.1:8000`) | Median | Range | Share / Notes |
-|---|---|---|---|
-| **Total Wall Time (`click` -> API + `2× rAF` Paint)** | **`1,005.1 ms`** | `928.3–1,930.7 ms` | End-to-end transition |
-| **Chunk Download Span (4 lazy chunks, `314,978 B`)** | **`116.0 ms`** | `100.8–154.9 ms` | `11.5%` of total (`MineWorkspace`, `Beams`, `three`, `react-three-fiber`) |
-| **JS Module Parse / Evaluate (`v8.evaluateModule`)** | **`23.2 ms`** | `22.1–33.2 ms` | `2.3%` of total |
-| **API Round-Trip Span (6 parallel GET endpoints)** | **`52.1 ms`** | `40.4–431.3 ms` | `5.2%` of total (`0 OPTIONS` preflights) |
-| **Layout / Style / Paint (`Layout`, `UpdateLayoutTree`, `Paint`)** | **`268.0 ms`** | `229.3–330.6 ms` | Dominant trace stage (alongside React + Three.js `FunctionCall`) |
+| Stage (`CPU = 1× unthrottled`, `N=5` Runs) | Condition A: Baseline (Immediate `<Beams />`) | Condition B: A/B (Deferred `<Beams />`) |
+|---|---|---|
+| **Total Wall Time (`click` -> API + `2× rAF`)** | **`1,044.6 ms`** *(range `916.6–1,691.3 ms`)* | **`1,051.3 ms`** *(range `870.8–1,303.6 ms`, `+0.6%`)* |
+| **Scripting (JS compile/eval/calls/timers/tasks)** | **`436.3 ms`** *(`41.4%` of median sum)* | **`198.5 ms`** *(`21.4%` of median sum)* |
+| **Rendering (`UpdateLayoutTree`/`Layout`/`PrePaint`)** | **`268.4 ms`** *(`25.4%` of median sum)* | **`229.6 ms`** *(`24.8%` of median sum)* |
+| **Painting (`Paint`/`CompositeLayers`/`Commit`)** | **`13.5 ms`** *(`1.3%` of median sum)* | **`13.6 ms`** *(`1.5%` of median sum)* |
+| **Idle (async chunk/API wait & scheduler gaps)** | **`336.7 ms`** *(`31.9%` of median sum)* | **`484.7 ms`** *(`52.3%` of median sum)* |
+| **Network: Lazy Chunks (`4` files, `~315 KB`)** | `116.1 ms` *(overlapped span)* | `211.1 ms` *(overlapped span)* |
+| **Network: API Round-Trips (`6` parallel GETs)** | `37.4 ms` *(overlapped span)* | `104.0 ms` *(overlapped span)* |
 
-*(Because chunk downloads account for only `116.0 ms` (`11.5%`) and do not dominate transition time, mine-card hover prefetch was intentionally omitted.)*
+*(Per-run stage sums match `100.0%` of each run's exact wall time; median column shares reflect shares of the sum of stage medians. Because deferring `<Beams />` past first paint reduced median scripting CPU time (`436.3 ms` -> `198.5 ms`) without reaching the `>= 15%` median total wall-time reduction threshold (`1,044.6 ms` -> `1,051.3 ms`), the temporary `<Beams />` deferral in `MineWorkspace.tsx` was reverted cleanly and chunk hover prefetch remains omitted.)*
 
 ### 2.4 Client L1 Revisit, Preflight Elimination & What-If (Within-Script Results Only)
 
@@ -79,19 +81,22 @@ Measured via Chrome DevTools Tracing (`devtools.timeline,v8.execute,blink.user_t
    - **Workspace precomputation (`backend/app/services/workspace_service.py`):** Pre-computed per-mine ML payloads projected per request (`riskContributors` stripped for non-admins; `backend/tests/test_role_isolation.py`).
    - **Gemini adapter (`backend/app/services/gemini_service.py`):** Async `generate_text()` with SHA-256 `TTLCache(256, 3600)`, `asyncio.shield()` coalescing, `fallback_reason` (`"no_key"` | `"timeout"` | `"error"` | `None`), explicit non-Gemini labels, and no caching of fallbacks. Note: local `GEMINI_API_KEY` is unset and legacy `google-generativeai 0.8.6` lacks `thinking_config`; migrating to `google-genai` behind `generate_text()` is proposed once a key is provided.
    - **What-If LRU (`backend/app/api/v1/whatif.py`) & Weather LKG (`backend/app/services/weather_service.py`):** `LRUCache(512)` with `round_to_step()` input normalization; server-side `httpx.AsyncClient(timeout=3.0)` weather proxy with `_lkg_store` + offline baseline.
-3. **Security Hardening (`deps.py`, `auth.py`, `config.py`, `prospectivity.py`, `reporting/routes.py`):**
-   - Consolidated `deps.require_role` across all protected routes (`test_route_guards.py` + parity regression tests confirming `industry_viewer` gets `403` on all operational routes including `model-predict` while allowing only Gemini + industry reports, and identical decisions for all other roles).
+3. **Security Hardening & Final Verification (`deps.py`, `auth.py`, `config.py`, `prospectivity.py`, `reporting/`):**
+   - Consolidated `deps.require_role` across all protected routes (`test_route_guards.py`); restricted `POST /api/v1/{mines,prospectivity}/gemini-interpret` alongside `/model-predict` to `["admin", "site_manager"]` (`401` unauth, `200` `admin`/`site_manager`, `403` `industry_viewer`).
    - `POST /api/v1/auth/login` sets `Cache-Control: no-store`.
-   - `Settings.validate_runtime_security()` fails closed if `ENV != "local"` with default/empty `JWT_SECRET`.
-   - `GET /api/v1/reports/{report_id}` and `GET /api/v1/reports/download/{report_id}` enforce auth, role/mine ownership, strict UUID validation (`400` on invalid UUID), `OUTPUT_DIR` path confinement, and off-event-loop `asyncio.to_thread(os.path.isfile, ...)` (returning `503` when PostgreSQL is offline).
+   - `Settings.ENV` defaults to `"production"` so default/empty `JWT_SECRET` fails closed at startup unless `ENV=local` (`start.ps1` and `scripts/start_server.py` set `ENV=local` explicitly).
+   - **Frontend Caller Audit & Authenticated Report Downloads:** Audited `model-predict` (`0` frontend callers) and `reports/` (`AdminControlCenter.tsx`, `IndustryViewerDashboard.tsx`, `MineWorkspace.tsx` — switched from unauthenticated `window.open()` to `generateAndDownloadReport()` using Bearer-authenticated `fetch` + Blob download, displaying `[data-testid="report-status-banner"]` `"PDF reporting is unavailable in demo mode (PostgreSQL database offline)."` on `503`).
+   - **Reports DB Check:** Verified PostgreSQL is unavailable in this environment (no local service/`psql`/`docker`, remote Supabase DNS unreachable) and confirmed `generated_reports.report_id` column type in `backend/app/models/reporting.py` and `cf51136d1430_init_db.py` is `sa.String()`.
+   - **Launcher & Build Metadata:** `scripts/start_server.py` rebuilds `frontend/dist` automatically whenever `frontend/src/**`, `index.html`, `package.json`, or `vite.config.ts` is newer than `dist/index.html`, logs `git_sha` & `build_time`, and `/api/v1/health` exposes both fields.
 4. **Client L1 Cache (`frontend/src/services/apiClient.ts`):** Role/user-isolated GET cache (`120s` TTL), request deduplication, non-admin skip on `/cause-analysis`, cleared on auth transitions and mutations.
 5. **Redis (Phase 3):** Cancelled — single-process Uvicorn serves all stores in memory.
 
 ---
 
-## 4. Verification Summary & Remaining Backlog
+## 4. Verification Summary & Clean-Clone Check
 
-- **Multi-Role Playwright Smoke Crawl (`scripts/smoke_crawl_and_single_origin.py`):** Crawled `33` views/tabs (`public`, `admin`, `site_manager`, `industry_viewer`) on `127.0.0.1:8000` with **`0`** `4xx`/`5xx`, **`0`** console errors, **`0`** page errors, and **`0`** Material Symbol fallback text elements (`172`-icon subset); `0` leftover replaced `.png`/`.jpg`/`.mp4` refs in code.
+- **Clean Clone Check (`%TEMP%\sih_clean_clone_check`, only `backend/.env` copied):** Caught a `TS6133` unused `apiPostRaw` import in `AdminControlCenter.tsx` (fixed in `559fde9`), after which `npm ci`, `tsc -b && vite build`, `50` backend `pytest` tests, `start_server.py`, and the `33`-view smoke crawl all passed cleanly.
+- **Gitignore & Ignored Runtime Files (`git status --ignored --short`):** Replaced broad `*.json` ignore with targeted `reports/*.json`, `reports/lighthouse_*.json`, `reports/lh_ab_*.json`, `data/meta/*.json`, untracked `frontend/tsconfig.app.tsbuildinfo`, and verified optional ignored `data/processed/*` (`chikla`/`gumgaon` CSVs & `.pkl`/`.json`) skip gracefully at startup while `backend/.env` holds local env config.
+- **Multi-Role Playwright Smoke Crawl (`scripts/smoke_crawl_and_single_origin.py`):** Crawled `33` views/tabs (`public`, `admin`, `site_manager`, `industry_viewer`) on `127.0.0.1:8000` with **`0`** `4xx`/`5xx`, **`0`** console errors, **`0`** page errors, **`0`** Material Symbol fallback text elements (`172`-icon subset), `0` leftover replaced `.png`/`.jpg`/`.mp4` refs, verified `/api/v1/health` `git_sha`+`build_time`, `/model-predict` + `/gemini-interpret` RBAC (`401`/`200`/`403`), and verified `HTTP 503` -> `"unavailable in demo mode"` banner across all 3 reporting UIs.
 - **Backend Pytest (`backend/tests/`):** All **`50` tests passed** (including `test_security_minipass.py`, `test_single_origin_headers.py`, `test_route_guards.py`, `test_role_isolation.py`, `test_gemini_async.py`, `test_phase2_features.py`).
-- **Git Hygiene:** `git check-ignore -v env backend/.env` confirmed both are ignored; conflict-marker grep = `0` hits.
 - **Remaining Auth Note (Out of Scope):** `GET /api/v1/auth/me` remains a public placeholder returning static instructions.
