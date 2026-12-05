@@ -3,6 +3,7 @@ import { type PortalRoute } from './Navbar';
 import { useAuth } from '../contexts/AuthContext';
 import { MOIL_MINES } from '../data/minesData';
 import { clearClientCache, generateAndDownloadReport } from '../services/apiClient';
+import { useReportsAvailable } from '../hooks/useReportsAvailable';
 import { MineProspectivityIntelligence } from './MineProspectivityIntelligence';
 
 interface AdminControlCenterProps {
@@ -549,6 +550,7 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
   const [alerts, setAlerts] = useState<AlertItem[]>(INITIAL_ALERTS);
   const [alertFilter, setAlertFilter] = useState<'ALL' | 'HIGH' | 'MEDIUM' | 'LOW'>('ALL');
   const [actionNotification, setActionNotification] = useState<string | null>(null);
+  const reportsAvailable = useReportsAvailable();
 
   // Portfolio interactive selector state
   const [selectedMineId, setSelectedMineId] = useState<string>('all');
@@ -802,11 +804,10 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as AdminTab)}
-                className={`flex items-center gap-2 py-3 px-4 whitespace-nowrap border-b-2 transition-all font-semibold cursor-pointer ${
-                  isActive
-                    ? 'border-[#FEA619] text-[#FEA619] bg-white/10 font-bold'
-                    : 'border-transparent text-slate-300 hover:text-white hover:bg-white/5'
-                }`}
+                className={`flex items-center gap-2 py-3 px-4 whitespace-nowrap border-b-2 transition-all font-semibold cursor-pointer ${isActive
+                  ? 'border-[#FEA619] text-[#FEA619] bg-white/10 font-bold'
+                  : 'border-transparent text-slate-300 hover:text-white hover:bg-white/5'
+                  }`}
               >
                 <span className="material-symbols-outlined text-base">{tab.icon}</span>
                 <span>{tab.label}</span>
@@ -840,9 +841,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
           <div className="space-y-6">
 
             {/* ── 1. MINE SELECTION & CLUSTER FILTER CONTROL CONSOLE ── */}
-            <div className={`p-5 rounded-2xl border shadow-sm ${
-              isDark ? 'bg-[#151922] border-slate-800' : 'bg-white border-slate-200/90'
-            }`}>
+            <div className={`p-5 rounded-2xl border shadow-sm ${isDark ? 'bg-[#151922] border-slate-800' : 'bg-white border-slate-200/90'
+              }`}>
               <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
                 <div>
                   <div className="flex items-center gap-2.5">
@@ -863,9 +863,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                 {/* Filter Controls: Cluster & Method */}
                 <div className="flex flex-wrap items-center gap-2.5 text-xs">
                   {/* Cluster Pills */}
-                  <div className={`flex items-center p-1 rounded-xl border ${
-                    isDark ? 'bg-black/30 border-white/10' : 'bg-slate-100/90 border-slate-200'
-                  }`}>
+                  <div className={`flex items-center p-1 rounded-xl border ${isDark ? 'bg-black/30 border-white/10' : 'bg-slate-100/90 border-slate-200'
+                    }`}>
                     {(['ALL', 'MH', 'MP'] as const).map((cluster) => (
                       <button
                         key={cluster}
@@ -873,11 +872,10 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                           setClusterFilter(cluster);
                           setSelectedMineId('all');
                         }}
-                        className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
-                          clusterFilter === cluster
-                            ? 'bg-[#002452] text-white shadow-xs'
-                            : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
-                        }`}
+                        className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${clusterFilter === cluster
+                          ? 'bg-[#002452] text-white shadow-xs'
+                          : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                          }`}
                       >
                         {cluster === 'ALL' ? 'All States (11)' : cluster === 'MH' ? 'Maharashtra (6)' : 'Madhya Pradesh (5)'}
                       </button>
@@ -885,9 +883,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                   </div>
 
                   {/* Extraction Type Pills */}
-                  <div className={`flex items-center p-1 rounded-xl border ${
-                    isDark ? 'bg-black/30 border-white/10' : 'bg-slate-100/90 border-slate-200'
-                  }`}>
+                  <div className={`flex items-center p-1 rounded-xl border ${isDark ? 'bg-black/30 border-white/10' : 'bg-slate-100/90 border-slate-200'
+                    }`}>
                     {(['ALL', 'Open Cast', 'Underground'] as const).map((t) => (
                       <button
                         key={t}
@@ -895,11 +892,10 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                           setTypeFilter(t);
                           setSelectedMineId('all');
                         }}
-                        className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
-                          typeFilter === t
-                            ? 'bg-[#0E7C7B] text-white shadow-xs'
-                            : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
-                        }`}
+                        className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${typeFilter === t
+                          ? 'bg-[#0E7C7B] text-white shadow-xs'
+                          : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                          }`}
                       >
                         {t === 'ALL' ? 'All Methods' : t}
                       </button>
@@ -909,16 +905,14 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
               </div>
 
               {/* Mine Selection Chip Carousel */}
-              <div className={`mt-4 pt-3.5 border-t flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 ${
-                isDark ? 'border-white/10' : 'border-slate-200'
-              }`}>
+              <div className={`mt-4 pt-3.5 border-t flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 ${isDark ? 'border-white/10' : 'border-slate-200'
+                }`}>
                 <button
                   onClick={() => setSelectedMineId('all')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-black shrink-0 transition-all flex items-center gap-2 cursor-pointer shadow-xs ${
-                    isAggregate
-                      ? 'bg-[#002452] text-white shadow-md ring-2 ring-[#FEA619]'
-                      : isDark ? 'bg-white/10 text-slate-200 hover:bg-white/15' : 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100'
-                  }`}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-black shrink-0 transition-all flex items-center gap-2 cursor-pointer shadow-xs ${isAggregate
+                    ? 'bg-[#002452] text-white shadow-md ring-2 ring-[#FEA619]'
+                    : isDark ? 'bg-white/10 text-slate-200 hover:bg-white/15' : 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100'
+                    }`}
                 >
                   <span className="material-symbols-outlined text-sm text-[#FEA619]">hub</span>
                   <span>Aggregate Portfolio ({filteredMinesList.length} Mines)</span>
@@ -930,17 +924,15 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                     <button
                       key={m.id}
                       onClick={() => setSelectedMineId(m.id)}
-                      className={`px-3 py-1.5 rounded-xl text-xs shrink-0 transition-all flex items-center gap-2 cursor-pointer shadow-xs ${
-                        isSelected
-                          ? 'bg-[#0E7C7B] text-white font-bold shadow-md ring-2 ring-teal-400'
-                          : isDark
+                      className={`px-3 py-1.5 rounded-xl text-xs shrink-0 transition-all flex items-center gap-2 cursor-pointer shadow-xs ${isSelected
+                        ? 'bg-[#0E7C7B] text-white font-bold shadow-md ring-2 ring-teal-400'
+                        : isDark
                           ? 'bg-black/40 border border-white/10 text-slate-300 hover:bg-white/10'
                           : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300'
-                      }`}
+                        }`}
                     >
-                      <span className={`font-mono text-[10px] font-black px-1.5 py-0.5 rounded ${
-                        isSelected ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-800'
-                      }`}>
+                      <span className={`font-mono text-[10px] font-black px-1.5 py-0.5 rounded ${isSelected ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-800'
+                        }`}>
                         {m.shortCode}
                       </span>
                       <span className="font-bold">{m.name}</span>
@@ -956,9 +948,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
             {/* ── 2. DYNAMIC EXECUTIVE KPI HERO STRIP (6 Polished High-Contrast Cards) ── */}
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
               {/* Output Metric */}
-              <div className={`p-4 rounded-2xl border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${cardBg} ${
-                isDark ? 'border-t-4 border-t-teal-500' : 'border-t-4 border-t-[#0E7C7B]'
-              }`}>
+              <div className={`p-4 rounded-2xl border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${cardBg} ${isDark ? 'border-t-4 border-t-teal-500' : 'border-t-4 border-t-[#0E7C7B]'
+                }`}>
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     Monthly Output
@@ -981,9 +972,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
               </div>
 
               {/* Achievement Rate */}
-              <div className={`p-4 rounded-2xl border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${cardBg} ${
-                isDark ? 'border-t-4 border-t-blue-500' : 'border-t-4 border-t-blue-600'
-              }`}>
+              <div className={`p-4 rounded-2xl border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${cardBg} ${isDark ? 'border-t-4 border-t-blue-500' : 'border-t-4 border-t-blue-600'
+                }`}>
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     Achievement Rate
@@ -992,11 +982,10 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                     <span className="material-symbols-outlined text-base">track_changes</span>
                   </span>
                 </div>
-                <div className={`text-xl sm:text-2xl font-black mt-2 tracking-tight ${
-                  (isAggregate ? aggregateMetrics.achievementPct : (((selectedMineData?.monthlyOutput || 0) / (selectedMineData?.monthlyTarget || 1)) * 100)) >= 90
-                    ? 'text-emerald-700 dark:text-emerald-400'
-                    : 'text-amber-700 dark:text-amber-400'
-                }`}>
+                <div className={`text-xl sm:text-2xl font-black mt-2 tracking-tight ${(isAggregate ? aggregateMetrics.achievementPct : (((selectedMineData?.monthlyOutput || 0) / (selectedMineData?.monthlyTarget || 1)) * 100)) >= 90
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-amber-700 dark:text-amber-400'
+                  }`}>
                   {isAggregate
                     ? `${aggregateMetrics.achievementPct.toFixed(1)}%`
                     : `${(((selectedMineData?.monthlyOutput || 0) / (selectedMineData?.monthlyTarget || 1)) * 100).toFixed(1)}%`}
@@ -1009,9 +998,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
               </div>
 
               {/* Proved Reserves */}
-              <div className={`p-4 rounded-2xl border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${cardBg} ${
-                isDark ? 'border-t-4 border-t-indigo-500' : 'border-t-4 border-t-indigo-600'
-              }`}>
+              <div className={`p-4 rounded-2xl border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${cardBg} ${isDark ? 'border-t-4 border-t-indigo-500' : 'border-t-4 border-t-indigo-600'
+                }`}>
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     UNFC 111 Reserves
@@ -1034,9 +1022,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
               </div>
 
               {/* Weighted Grade */}
-              <div className={`p-4 rounded-2xl border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${cardBg} ${
-                isDark ? 'border-t-4 border-t-amber-500' : 'border-t-4 border-t-amber-600'
-              }`}>
+              <div className={`p-4 rounded-2xl border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${cardBg} ${isDark ? 'border-t-4 border-t-amber-500' : 'border-t-4 border-t-amber-600'
+                }`}>
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     Weighted Grade
@@ -1059,9 +1046,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
               </div>
 
               {/* Rail Logistics */}
-              <div className={`p-4 rounded-2xl border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${cardBg} ${
-                isDark ? 'border-t-4 border-t-orange-500' : 'border-t-4 border-t-orange-600'
-              }`}>
+              <div className={`p-4 rounded-2xl border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${cardBg} ${isDark ? 'border-t-4 border-t-orange-500' : 'border-t-4 border-t-orange-600'
+                }`}>
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     Rail Logistics
@@ -1084,9 +1070,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
               </div>
 
               {/* Eco & Recovery */}
-              <div className={`p-4 rounded-2xl border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${cardBg} ${
-                isDark ? 'border-t-4 border-t-emerald-500' : 'border-t-4 border-t-emerald-600'
-              }`}>
+              <div className={`p-4 rounded-2xl border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${cardBg} ${isDark ? 'border-t-4 border-t-emerald-500' : 'border-t-4 border-t-emerald-600'
+                }`}>
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     Eco & Recovery
@@ -1169,10 +1154,10 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                   <div className="space-y-4">
                     {/* Chart Outer Container with Y-Axis */}
                     <div className="relative pt-6 pb-2">
-                      
+
                       {/* Flex layout: Left Y-Axis + Main Chart Area */}
                       <div className="flex items-stretch gap-2 sm:gap-4 h-72">
-                        
+
                         {/* Y-Axis Numerical Labels */}
                         <div className="flex flex-col justify-between items-end pb-8 pt-1 text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400 w-12 sm:w-16 shrink-0 select-none">
                           {yTicks.map((val, idx) => (
@@ -1184,7 +1169,7 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
 
                         {/* Chart Grid & Columns Container */}
                         <div className="relative flex-1 h-full pb-8">
-                          
+
                           {/* Horizontal Dashed Grid Lines */}
                           <div className="absolute inset-x-0 top-0 bottom-8 flex flex-col justify-between pointer-events-none">
                             <div className="border-b border-dashed border-slate-300 dark:border-slate-700 w-full" />
@@ -1216,9 +1201,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                                     <div className="absolute -top-24 z-40 bg-[#002452] text-white p-3 rounded-xl text-xs whitespace-nowrap shadow-2xl border border-blue-400/40 space-y-1 animate-fade-in pointer-events-none">
                                       <div className="font-bold flex items-center justify-between gap-3 border-b border-white/15 pb-1">
                                         <span className="text-sm font-black text-white">{pt.month}</span>
-                                        <span className={`text-[10px] px-2 py-0.5 rounded uppercase font-mono font-bold ${
-                                          isProjected ? 'bg-teal-500/30 text-teal-300 border border-teal-400/40' : 'bg-blue-500/30 text-blue-200 border border-blue-400/40'
-                                        }`}>
+                                        <span className={`text-[10px] px-2 py-0.5 rounded uppercase font-mono font-bold ${isProjected ? 'bg-teal-500/30 text-teal-300 border border-teal-400/40' : 'bg-blue-500/30 text-blue-200 border border-blue-400/40'
+                                          }`}>
                                           {isProjected ? 'XGBoost AI Forecast' : 'MCDR Actual'}
                                         </span>
                                       </div>
@@ -1230,9 +1214,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                                         <span className="text-slate-300">Baseline Target:</span>
                                         <span className="font-mono text-slate-200">{pt.target.toLocaleString()} MT</span>
                                       </div>
-                                      <div className={`font-bold flex items-center justify-between gap-4 pt-0.5 ${
-                                        isDeficit ? 'text-rose-300' : 'text-emerald-300'
-                                      }`}>
+                                      <div className={`font-bold flex items-center justify-between gap-4 pt-0.5 ${isDeficit ? 'text-rose-300' : 'text-emerald-300'
+                                        }`}>
                                         <span>Variance:</span>
                                         <span>{gap > 0 ? `+${gap.toLocaleString()}` : `${gap.toLocaleString()}`} MT</span>
                                       </div>
@@ -1248,23 +1231,21 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                                   {/* Bar Column with Rich Theme Gradients */}
                                   <div className="w-full max-w-[42px] flex items-end h-full">
                                     <div
-                                      className={`w-full rounded-t-lg transition-all duration-300 group-hover:brightness-115 shadow-sm ${
-                                        isProjected
-                                          ? 'bg-gradient-to-t from-teal-700 via-teal-500 to-teal-400 border-2 border-dashed border-teal-300 dark:border-teal-400'
-                                          : pt.isMonsoon
+                                      className={`w-full rounded-t-lg transition-all duration-300 group-hover:brightness-115 shadow-sm ${isProjected
+                                        ? 'bg-gradient-to-t from-teal-700 via-teal-500 to-teal-400 border-2 border-dashed border-teal-300 dark:border-teal-400'
+                                        : pt.isMonsoon
                                           ? 'bg-gradient-to-t from-sky-700 via-sky-600 to-sky-400'
                                           : 'bg-gradient-to-t from-[#002452] via-[#0A4D7C] to-[#0E7C7B]'
-                                      }`}
+                                        }`}
                                       style={{ height: `${barH}%` }}
                                     />
                                   </div>
 
                                   {/* Month Label */}
-                                  <span className={`text-[11px] font-black mt-2 font-mono ${
-                                    pt.isMonsoon
-                                      ? 'text-sky-700 dark:text-sky-400'
-                                      : isDark ? 'text-slate-300' : 'text-slate-800'
-                                  }`}>
+                                  <span className={`text-[11px] font-black mt-2 font-mono ${pt.isMonsoon
+                                    ? 'text-sky-700 dark:text-sky-400'
+                                    : isDark ? 'text-slate-300' : 'text-slate-800'
+                                    }`}>
                                     {pt.month}
                                   </span>
                                 </div>
@@ -1336,11 +1317,10 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                             <span className="text-slate-900 dark:text-white font-black text-xs hover:text-[#0E7C7B]">
                               {m.name}
                             </span>
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                              m.type === 'Open Cast'
-                                ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-                                : 'bg-blue-50 dark:bg-blue-950/40 text-blue-900 dark:text-blue-300 border-blue-200 dark:border-blue-800'
-                            }`}>
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${m.type === 'Open Cast'
+                              ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                              : 'bg-blue-50 dark:bg-blue-950/40 text-blue-900 dark:text-blue-300 border-blue-200 dark:border-blue-800'
+                              }`}>
                               {m.type}
                             </span>
                           </div>
@@ -1349,13 +1329,12 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                             <span className="font-bold text-slate-700 dark:text-slate-300">
                               {m.monthlyOutput.toLocaleString()} / {m.monthlyTarget.toLocaleString()} MT
                             </span>
-                            <span className={`font-black px-2 py-0.5 rounded-md text-[11px] ${
-                              isSevere
-                                ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-800'
-                                : achPct >= 95
+                            <span className={`font-black px-2 py-0.5 rounded-md text-[11px] ${isSevere
+                              ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-800'
+                              : achPct >= 95
                                 ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800'
                                 : 'bg-teal-100 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-300 dark:border-teal-800'
-                            }`}>
+                              }`}>
                               {achPct}%
                             </span>
                           </div>
@@ -1364,13 +1343,12 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                         {/* Progress Bar */}
                         <div className="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden flex shadow-inner">
                           <div
-                            className={`h-full rounded-full transition-all duration-500 ${
-                              isSevere
-                                ? 'bg-gradient-to-r from-rose-500 to-rose-600'
-                                : achPct >= 95
+                            className={`h-full rounded-full transition-all duration-500 ${isSevere
+                              ? 'bg-gradient-to-r from-rose-500 to-rose-600'
+                              : achPct >= 95
                                 ? 'bg-gradient-to-r from-emerald-500 to-teal-500'
                                 : 'bg-gradient-to-r from-[#002452] to-[#0E7C7B]'
-                            }`}
+                              }`}
                             style={{ width: `${achPct}%` }}
                           />
                         </div>
@@ -1534,9 +1512,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
                 {/* Extraction Depth */}
-                <div className={`p-4 rounded-xl border transition-all ${
-                  isDark ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50/80 border-slate-200 hover:bg-slate-100/80'
-                }`}>
+                <div className={`p-4 rounded-xl border transition-all ${isDark ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50/80 border-slate-200 hover:bg-slate-100/80'
+                  }`}>
                   <span className="text-slate-500 dark:text-slate-400 text-[10px] uppercase font-black block tracking-wider">
                     Extraction Depth / Ratio
                   </span>
@@ -1549,9 +1526,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                 </div>
 
                 {/* Beneficiation Yield */}
-                <div className={`p-4 rounded-xl border transition-all ${
-                  isDark ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50/80 border-slate-200 hover:bg-slate-100/80'
-                }`}>
+                <div className={`p-4 rounded-xl border transition-all ${isDark ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50/80 border-slate-200 hover:bg-slate-100/80'
+                  }`}>
                   <span className="text-slate-500 dark:text-slate-400 text-[10px] uppercase font-black block tracking-wider">
                     Beneficiation Yield
                   </span>
@@ -1564,9 +1540,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                 </div>
 
                 {/* Specific Energy Rate */}
-                <div className={`p-4 rounded-xl border transition-all ${
-                  isDark ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50/80 border-slate-200 hover:bg-slate-100/80'
-                }`}>
+                <div className={`p-4 rounded-xl border transition-all ${isDark ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50/80 border-slate-200 hover:bg-slate-100/80'
+                  }`}>
                   <span className="text-slate-500 dark:text-slate-400 text-[10px] uppercase font-black block tracking-wider">
                     Specific Energy Rate
                   </span>
@@ -1579,9 +1554,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                 </div>
 
                 {/* Water Conservation */}
-                <div className={`p-4 rounded-xl border transition-all ${
-                  isDark ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50/80 border-slate-200 hover:bg-slate-100/80'
-                }`}>
+                <div className={`p-4 rounded-xl border transition-all ${isDark ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50/80 border-slate-200 hover:bg-slate-100/80'
+                  }`}>
                   <span className="text-slate-500 dark:text-slate-400 text-[10px] uppercase font-black block tracking-wider">
                     Water Conservation
                   </span>
@@ -1639,9 +1613,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
             </div>
 
             {/* Filter Pills Toolbar & Search Bar with Dark Blue Border */}
-            <div className={`p-3.5 rounded-2xl border-2 flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 shadow-xs ${
-              isDark ? 'bg-[#151922] border-[#00387A]' : 'bg-slate-50/90 border-[#002452]'
-            }`}>
+            <div className={`p-3.5 rounded-2xl border-2 flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 shadow-xs ${isDark ? 'bg-[#151922] border-[#00387A]' : 'bg-slate-50/90 border-[#002452]'
+              }`}>
               {/* Filter Tabs */}
               <div className="flex items-center gap-2 overflow-x-auto no-scrollbar text-xs font-bold pb-1 md:pb-0">
                 {[
@@ -1656,13 +1629,12 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                     <button
                       key={tab.id}
                       onClick={() => setRosterTabFilter(tab.id as any)}
-                      className={`px-3.5 py-2 rounded-xl whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer text-xs ${
-                        isActive
-                          ? 'bg-[#002452] text-white shadow-sm font-bold'
-                          : isDark
+                      className={`px-3.5 py-2 rounded-xl whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer text-xs ${isActive
+                        ? 'bg-[#002452] text-white shadow-sm font-bold'
+                        : isDark
                           ? 'bg-white/5 text-slate-300 hover:bg-white/10'
                           : 'bg-white text-slate-700 hover:bg-slate-100/80 border border-slate-200/80 font-semibold shadow-2xs'
-                      }`}
+                        }`}
                     >
                       <span className={`material-symbols-outlined text-base ${tab.color || ''}`}>{tab.icon}</span>
                       <span>{tab.label}</span>
@@ -1681,11 +1653,10 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                   value={rosterSearch}
                   onChange={(e) => setRosterSearch(e.target.value)}
                   placeholder="Search mine, code, district..."
-                  className={`w-full pl-9 pr-8 py-2 rounded-xl text-xs border transition-all focus:outline-hidden font-medium ${
-                    isDark
-                      ? 'bg-black/30 border-white/15 text-white placeholder:text-slate-500 focus:border-teal-400'
-                      : 'bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-[#002452] focus:ring-1 focus:ring-[#002452]'
-                  }`}
+                  className={`w-full pl-9 pr-8 py-2 rounded-xl text-xs border transition-all focus:outline-hidden font-medium ${isDark
+                    ? 'bg-black/30 border-white/15 text-white placeholder:text-slate-500 focus:border-teal-400'
+                    : 'bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-[#002452] focus:ring-1 focus:ring-[#002452]'
+                    }`}
                 />
                 {rosterSearch && (
                   <button
@@ -1699,9 +1670,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
             </div>
 
             {/* Enhanced Table Container with Dark Blue Border */}
-            <div className={`rounded-2xl border-2 shadow-sm overflow-hidden ${
-              isDark ? 'bg-[#151922] border-[#00387A]' : 'bg-white border-[#002452]'
-            }`}>
+            <div className={`rounded-2xl border-2 shadow-sm overflow-hidden ${isDark ? 'bg-[#151922] border-[#00387A]' : 'bg-white border-[#002452]'
+              }`}>
               <div className="overflow-x-auto">
                 <table className={`w-full text-left text-xs ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
                   {/* Table Header with Signature Dark Blue Background */}
@@ -1718,9 +1688,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                   </thead>
 
                   {/* Table Body with Dark Blue Row Dividers */}
-                  <tbody className={`divide-y-2 font-medium ${
-                    isDark ? 'divide-[#00387A]/60' : 'divide-[#002452]/25'
-                  }`}>
+                  <tbody className={`divide-y-2 font-medium ${isDark ? 'divide-[#00387A]/60' : 'divide-[#002452]/25'
+                    }`}>
                     {filteredRosterMines.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="p-8 text-center text-slate-500">
@@ -1749,28 +1718,26 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                           <tr
                             key={mine.id}
                             onClick={() => setSelectedRosterMineId(mine.id)}
-                            className={`transition-all duration-150 cursor-pointer ${
-                              isSelected
-                                ? isDark
-                                  ? 'bg-sky-950/30 border-l-4 border-l-teal-400'
-                                  : 'bg-[#F0F7FF] border-l-4 border-l-[#002452]'
-                                : isDark
+                            className={`transition-all duration-150 cursor-pointer ${isSelected
+                              ? isDark
+                                ? 'bg-sky-950/30 border-l-4 border-l-teal-400'
+                                : 'bg-[#F0F7FF] border-l-4 border-l-[#002452]'
+                              : isDark
                                 ? 'hover:bg-slate-800/40 border-l-4 border-l-transparent'
                                 : 'hover:bg-[#F8FAFC] border-l-4 border-l-transparent'
-                            }`}
+                              }`}
                           >
                             {/* Column 1: Mine / Identifier with Crisp Pastel Icon Box */}
                             <td className="p-4">
                               <div className="flex items-center gap-3">
-                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border shadow-2xs ${
-                                  mine.type === 'Open Cast'
-                                    ? isDark
-                                      ? 'bg-amber-950/40 text-amber-400 border-amber-800/60'
-                                      : 'bg-amber-50 text-amber-600 border-amber-200/90'
-                                    : isDark
+                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border shadow-2xs ${mine.type === 'Open Cast'
+                                  ? isDark
+                                    ? 'bg-amber-950/40 text-amber-400 border-amber-800/60'
+                                    : 'bg-amber-50 text-amber-600 border-amber-200/90'
+                                  : isDark
                                     ? 'bg-blue-950/40 text-blue-400 border-blue-800/60'
                                     : 'bg-blue-50 text-blue-600 border-blue-200/90'
-                                }`}>
+                                  }`}>
                                   <span className="material-symbols-outlined text-xl">
                                     {mine.type === 'Open Cast' ? 'landscape' : 'layers'}
                                   </span>
@@ -1780,11 +1747,10 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                                     {mine.name}
                                   </div>
                                   <div className="flex items-center gap-1.5 mt-0.5">
-                                    <span className={`font-mono text-[10px] font-bold px-1.5 py-0.5 rounded border ${
-                                      isDark
-                                        ? 'bg-slate-800 text-slate-300 border-slate-700'
-                                        : 'bg-slate-100 text-slate-700 border-slate-200'
-                                    }`}>
+                                    <span className={`font-mono text-[10px] font-bold px-1.5 py-0.5 rounded border ${isDark
+                                      ? 'bg-slate-800 text-slate-300 border-slate-700'
+                                      : 'bg-slate-100 text-slate-700 border-slate-200'
+                                      }`}>
                                       {mine.shortCode}
                                     </span>
                                     <span className={`text-[10px] font-mono ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
@@ -1802,11 +1768,10 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                                 <span>{mine.district}, {mine.state}</span>
                               </div>
                               <div className="mt-1 pl-5">
-                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
-                                  isDark
-                                    ? 'bg-slate-800/60 text-slate-300 border-slate-700'
-                                    : 'bg-slate-100 text-slate-700 border-slate-200'
-                                }`}>
+                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${isDark
+                                  ? 'bg-slate-800/60 text-slate-300 border-slate-700'
+                                  : 'bg-slate-100 text-slate-700 border-slate-200'
+                                  }`}>
                                   {mine.state === 'Maharashtra' ? 'MH Central Belt' : 'MP Central Belt'}
                                 </span>
                               </div>
@@ -1814,15 +1779,14 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
 
                             {/* Column 3: Extraction Method (Crisp Pastel Pill) */}
                             <td className="p-4">
-                              <span className={`px-3 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1.5 border shadow-2xs ${
-                                mine.type === 'Open Cast'
-                                  ? isDark
-                                    ? 'bg-amber-950/40 text-amber-300 border-amber-800/60'
-                                    : 'bg-amber-50 text-amber-800 border-amber-200'
-                                  : isDark
+                              <span className={`px-3 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1.5 border shadow-2xs ${mine.type === 'Open Cast'
+                                ? isDark
+                                  ? 'bg-amber-950/40 text-amber-300 border-amber-800/60'
+                                  : 'bg-amber-50 text-amber-800 border-amber-200'
+                                : isDark
                                   ? 'bg-blue-950/40 text-blue-300 border-blue-800/60'
                                   : 'bg-blue-50 text-blue-800 border-blue-200'
-                              }`}>
+                                }`}>
                                 <span className={`w-1.5 h-1.5 rounded-full ${mine.type === 'Open Cast' ? 'bg-amber-500' : 'bg-blue-500'}`} />
                                 {mine.type}
                               </span>
@@ -1841,17 +1805,15 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                               </div>
                               {detail && (
                                 <div className="flex items-center gap-2 mt-1.5">
-                                  <div className={`w-24 h-1.5 rounded-full overflow-hidden border ${
-                                    isDark ? 'bg-slate-700 border-slate-700' : 'bg-slate-100 border-slate-200/60'
-                                  }`}>
+                                  <div className={`w-24 h-1.5 rounded-full overflow-hidden border ${isDark ? 'bg-slate-700 border-slate-700' : 'bg-slate-100 border-slate-200/60'
+                                    }`}>
                                     <div
-                                      className={`h-full rounded-full transition-all ${
-                                        achPct >= 95
-                                          ? 'bg-emerald-500'
-                                          : achPct >= 85
+                                      className={`h-full rounded-full transition-all ${achPct >= 95
+                                        ? 'bg-emerald-500'
+                                        : achPct >= 85
                                           ? isDark ? 'bg-sky-400' : 'bg-[#002452]'
                                           : 'bg-amber-500'
-                                      }`}
+                                        }`}
                                       style={{ width: `${achPct}%` }}
                                     />
                                   </div>
@@ -1864,26 +1826,24 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
 
                             {/* Column 5: Average Grade (Pastel Mint/Teal/Cyan Badge) */}
                             <td className="p-4">
-                              <span className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold inline-flex items-center gap-1.5 border shadow-2xs ${
-                                (detail?.avgGradePct || 42) >= 44
-                                  ? isDark
-                                    ? 'bg-teal-950/40 text-teal-300 border-teal-800/60'
-                                    : 'bg-teal-50 text-teal-800 border-teal-200/90'
-                                  : (detail?.avgGradePct || 42) >= 38
+                              <span className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold inline-flex items-center gap-1.5 border shadow-2xs ${(detail?.avgGradePct || 42) >= 44
+                                ? isDark
+                                  ? 'bg-teal-950/40 text-teal-300 border-teal-800/60'
+                                  : 'bg-teal-50 text-teal-800 border-teal-200/90'
+                                : (detail?.avgGradePct || 42) >= 38
                                   ? isDark
                                     ? 'bg-sky-950/40 text-sky-300 border-sky-800/60'
                                     : 'bg-sky-50 text-sky-800 border-sky-200/90'
                                   : isDark
-                                  ? 'bg-amber-950/40 text-amber-300 border-amber-800/60'
-                                  : 'bg-amber-50 text-amber-800 border-amber-200/90'
-                              }`}>
-                                <span className={`material-symbols-outlined text-xs ${
-                                  (detail?.avgGradePct || 42) >= 44
-                                    ? isDark ? 'text-teal-400' : 'text-teal-600'
-                                    : (detail?.avgGradePct || 42) >= 38
+                                    ? 'bg-amber-950/40 text-amber-300 border-amber-800/60'
+                                    : 'bg-amber-50 text-amber-800 border-amber-200/90'
+                                }`}>
+                                <span className={`material-symbols-outlined text-xs ${(detail?.avgGradePct || 42) >= 44
+                                  ? isDark ? 'text-teal-400' : 'text-teal-600'
+                                  : (detail?.avgGradePct || 42) >= 38
                                     ? isDark ? 'text-sky-400' : 'text-sky-600'
                                     : isDark ? 'text-amber-400' : 'text-amber-600'
-                                }`}>diamond</span>
+                                  }`}>diamond</span>
                                 <span>{detail ? `${detail.avgGradePct}% Mn` : '42.0% Mn'}</span>
                               </span>
                             </td>
@@ -1891,20 +1851,18 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                             {/* Column 6: Platform Status */}
                             <td className="p-4">
                               {mine.isImplemented ? (
-                                <span className={`px-3 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 border shadow-2xs ${
-                                  isDark
-                                    ? 'bg-emerald-950/40 text-emerald-300 border-emerald-800/60'
-                                    : 'bg-emerald-50 text-emerald-800 border-emerald-200/90'
-                                }`}>
+                                <span className={`px-3 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 border shadow-2xs ${isDark
+                                  ? 'bg-emerald-950/40 text-emerald-300 border-emerald-800/60'
+                                  : 'bg-emerald-50 text-emerald-800 border-emerald-200/90'
+                                  }`}>
                                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                                   AI Pilot Active
                                 </span>
                               ) : (
-                                <span className={`px-3 py-1 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border ${
-                                  isDark
-                                    ? 'bg-slate-800 text-slate-300 border-slate-700'
-                                    : 'bg-slate-50 text-slate-600 border-slate-200'
-                                }`}>
+                                <span className={`px-3 py-1 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border ${isDark
+                                  ? 'bg-slate-800 text-slate-300 border-slate-700'
+                                  : 'bg-slate-50 text-slate-600 border-slate-200'
+                                  }`}>
                                   <span className="w-2 h-2 rounded-full bg-slate-400" />
                                   Telemetry Monitored
                                 </span>
@@ -1919,11 +1877,10 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                                   setSelectedMineId(mine.id);
                                   setActiveTab('portfolio-overview');
                                 }}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-all shadow-2xs hover:shadow-xs inline-flex items-center gap-1.5 ${
-                                  isDark
-                                    ? 'bg-slate-800 hover:bg-slate-700 text-blue-200 border-slate-700'
-                                    : 'bg-white hover:bg-slate-50 text-[#002452] border-slate-200'
-                                }`}
+                                className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-all shadow-2xs hover:shadow-xs inline-flex items-center gap-1.5 ${isDark
+                                  ? 'bg-slate-800 hover:bg-slate-700 text-blue-200 border-slate-700'
+                                  : 'bg-white hover:bg-slate-50 text-[#002452] border-slate-200'
+                                  }`}
                               >
                                 <span className="material-symbols-outlined text-sm">query_stats</span>
                                 <span>Analytics</span>
@@ -1986,11 +1943,10 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                   <button
                     key={filter}
                     onClick={() => setAlertFilter(filter)}
-                    className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${
-                      alertFilter === filter
-                        ? 'bg-white text-[#002452] shadow-sm font-black'
-                        : 'text-white hover:bg-white/15'
-                    }`}
+                    className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${alertFilter === filter
+                      ? 'bg-white text-[#002452] shadow-sm font-black'
+                      : 'text-white hover:bg-white/15'
+                      }`}
                   >
                     {filter === 'ALL' ? 'All Alerts' : `${filter}`}
                   </button>
@@ -1999,9 +1955,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
             </div>
 
             {/* Alert Cards Container with Dark Blue Border */}
-            <div className={`p-4 rounded-2xl border-2 space-y-3 shadow-xs ${
-              isDark ? 'bg-[#151922] border-[#00387A]' : 'bg-slate-50/70 border-[#002452]'
-            }`}>
+            <div className={`p-4 rounded-2xl border-2 space-y-3 shadow-xs ${isDark ? 'bg-[#151922] border-[#00387A]' : 'bg-slate-50/70 border-[#002452]'
+              }`}>
               {alerts
                 .filter((a) => alertFilter === 'ALL' || a.risk === alertFilter)
                 .map((alert) => {
@@ -2011,12 +1966,12 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                         ? 'bg-rose-950/25 border-rose-800/60'
                         : 'bg-[#FFF1F2] border-rose-200'
                       : alert.risk === 'MEDIUM'
-                      ? isDark
-                        ? 'bg-amber-950/25 border-amber-800/60'
-                        : 'bg-[#FEF9C3]/80 border-amber-300'
-                      : isDark
-                      ? 'bg-yellow-950/15 border-yellow-900/40'
-                      : 'bg-[#FEFCE8] border-yellow-200';
+                        ? isDark
+                          ? 'bg-amber-950/25 border-amber-800/60'
+                          : 'bg-[#FEF9C3]/80 border-amber-300'
+                        : isDark
+                          ? 'bg-yellow-950/15 border-yellow-900/40'
+                          : 'bg-[#FEFCE8] border-yellow-200';
 
                   const badgeColorClass =
                     alert.risk === 'HIGH'
@@ -2024,12 +1979,12 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                         ? 'bg-rose-900/60 text-rose-200 border border-rose-700/80'
                         : 'bg-rose-100 text-rose-900 border border-rose-300'
                       : alert.risk === 'MEDIUM'
-                      ? isDark
-                        ? 'bg-amber-900/60 text-amber-200 border border-amber-700/80'
-                        : 'bg-amber-200/90 text-amber-950 border border-amber-400'
-                      : isDark
-                      ? 'bg-yellow-900/50 text-yellow-200 border border-yellow-800/80'
-                      : 'bg-yellow-100 text-yellow-900 border border-yellow-300';
+                        ? isDark
+                          ? 'bg-amber-900/60 text-amber-200 border border-amber-700/80'
+                          : 'bg-amber-200/90 text-amber-950 border border-amber-400'
+                        : isDark
+                          ? 'bg-yellow-900/50 text-yellow-200 border border-yellow-800/80'
+                          : 'bg-yellow-100 text-yellow-900 border border-yellow-300';
 
                   return (
                     <div
@@ -2062,13 +2017,12 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                           <span className={isDark ? 'text-slate-600' : 'text-slate-400'}>•</span>
                           <span className={isDark ? 'text-slate-400' : 'text-slate-600'}>
                             Status:{' '}
-                            <span className={`font-bold ${
-                              alert.status === 'RESOLVED'
-                                ? 'text-teal-700'
-                                : alert.status === 'ACKNOWLEDGED'
+                            <span className={`font-bold ${alert.status === 'RESOLVED'
+                              ? 'text-teal-700'
+                              : alert.status === 'ACKNOWLEDGED'
                                 ? 'text-amber-700'
                                 : 'text-rose-700'
-                            }`}>
+                              }`}>
                               {alert.status}
                             </span>
                           </span>
@@ -2143,9 +2097,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
             {/* 2 Primary Governance Cards */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Regulatory Clearances Card */}
-              <div className={`rounded-2xl border-2 shadow-xs overflow-hidden ${
-                isDark ? 'bg-[#151922] border-[#00387A]' : 'bg-white border-[#002452]'
-              }`}>
+              <div className={`rounded-2xl border-2 shadow-xs overflow-hidden ${isDark ? 'bg-[#151922] border-[#00387A]' : 'bg-white border-[#002452]'
+                }`}>
                 {/* Header Strip */}
                 <div className="bg-[#002452] text-white px-5 py-3.5 flex items-center justify-between border-b border-[#00387A]">
                   <div className="flex items-center gap-2.5">
@@ -2160,9 +2113,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                 </div>
 
                 {/* Items Body */}
-                <div className={`divide-y-2 p-4 space-y-3.5 ${
-                  isDark ? 'divide-[#00387A]/50' : 'divide-[#002452]/15'
-                }`}>
+                <div className={`divide-y-2 p-4 space-y-3.5 ${isDark ? 'divide-[#00387A]/50' : 'divide-[#002452]/15'
+                  }`}>
                   {[
                     {
                       agency: 'DGMS (Directorate General of Mines Safety)',
@@ -2220,9 +2172,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                         {item.subject}
                       </p>
                       <div className="pl-9 pt-0.5">
-                        <span className={`inline-block font-mono text-[10px] font-bold px-2 py-0.5 rounded border ${
-                          isDark ? 'bg-slate-800 text-slate-400 border-slate-700' : 'bg-slate-100 text-slate-600 border-slate-200'
-                        }`}>
+                        <span className={`inline-block font-mono text-[10px] font-bold px-2 py-0.5 rounded border ${isDark ? 'bg-slate-800 text-slate-400 border-slate-700' : 'bg-slate-100 text-slate-600 border-slate-200'
+                          }`}>
                           {item.date}
                         </span>
                       </div>
@@ -2232,9 +2183,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
               </div>
 
               {/* MOIL Public Disclosures Card */}
-              <div className={`rounded-2xl border-2 shadow-xs overflow-hidden ${
-                isDark ? 'bg-[#151922] border-[#00387A]' : 'bg-white border-[#002452]'
-              }`}>
+              <div className={`rounded-2xl border-2 shadow-xs overflow-hidden ${isDark ? 'bg-[#151922] border-[#00387A]' : 'bg-white border-[#002452]'
+                }`}>
                 {/* Header Strip */}
                 <div className="bg-[#002452] text-white px-5 py-3.5 flex items-center justify-between border-b border-[#00387A]">
                   <div className="flex items-center gap-2.5">
@@ -2249,9 +2199,8 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                 </div>
 
                 {/* Items Body */}
-                <div className={`divide-y-2 p-4 space-y-3.5 ${
-                  isDark ? 'divide-[#00387A]/50' : 'divide-[#002452]/15'
-                }`}>
+                <div className={`divide-y-2 p-4 space-y-3.5 ${isDark ? 'divide-[#00387A]/50' : 'divide-[#002452]/15'
+                  }`}>
                   {[
                     {
                       title: 'SEBI Corporate Governance Quarterly Report',
@@ -2338,11 +2287,15 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
 
               <div className="flex items-center gap-3">
                 <button
+                  type="button"
+                  data-testid="generate-report-btn"
+                  disabled={!reportsAvailable}
+                  title={reportsAvailable ? 'Generate PDF Report' : 'Reporting needs the database (offline in demo mode)'}
                   onClick={async () => {
                     const res = await generateAndDownloadReport(`/reports/admin/overview?period_start=2026-09-01&period_end=2026-09-30`);
                     setActionNotification(res.message);
                   }}
-                  className="px-4 py-2 bg-[#D97706] hover:bg-[#B05B04] text-white text-xs font-black uppercase tracking-wider rounded-lg shadow-md transition-all cursor-pointer flex items-center gap-1.5 border border-white/10"
+                  className="px-4 py-2 bg-[#D97706] hover:bg-[#B05B04] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#D97706] text-white text-xs font-black uppercase tracking-wider rounded-lg shadow-md transition-all cursor-pointer flex items-center gap-1.5 border border-white/10"
                 >
                   <span className="material-symbols-outlined text-sm">picture_as_pdf</span>
                   <span>Generate Live Report</span>
@@ -2425,11 +2378,10 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
               ].map((report) => (
                 <div
                   key={report.title}
-                  className={`p-6 rounded-2xl border transition-all duration-200 flex flex-col justify-between group hover:-translate-y-0.5 hover:shadow-lg ${
-                    isDark
-                      ? 'bg-[#151922] border-slate-800 hover:border-slate-700 shadow-xs'
-                      : 'bg-white border-slate-200/90 hover:border-slate-300 shadow-xs'
-                  }`}
+                  className={`p-6 rounded-2xl border transition-all duration-200 flex flex-col justify-between group hover:-translate-y-0.5 hover:shadow-lg ${isDark
+                    ? 'bg-[#151922] border-slate-800 hover:border-slate-700 shadow-xs'
+                    : 'bg-white border-slate-200/90 hover:border-slate-300 shadow-xs'
+                    }`}
                 >
                   <div>
                     {/* Top Row: Squircle App Icon Badge + Category & Size Pill */}
@@ -2455,16 +2407,14 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
                     </div>
 
                     {/* Title */}
-                    <h3 className={`text-base font-bold leading-snug mb-2 group-hover:text-[#002452] dark:group-hover:text-blue-400 transition-colors ${
-                      isDark ? 'text-white' : 'text-slate-900'
-                    }`}>
+                    <h3 className={`text-base font-bold leading-snug mb-2 group-hover:text-[#002452] dark:group-hover:text-blue-400 transition-colors ${isDark ? 'text-white' : 'text-slate-900'
+                      }`}>
                       {report.title}
                     </h3>
 
                     {/* Description */}
-                    <p className={`text-xs leading-relaxed line-clamp-2 mb-3 ${
-                      isDark ? 'text-slate-300' : 'text-slate-600 font-normal'
-                    }`}>
+                    <p className={`text-xs leading-relaxed line-clamp-2 mb-3 ${isDark ? 'text-slate-300' : 'text-slate-600 font-normal'
+                      }`}>
                       {report.desc}
                     </p>
 

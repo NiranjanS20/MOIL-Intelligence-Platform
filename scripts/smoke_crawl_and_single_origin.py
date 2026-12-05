@@ -339,14 +339,25 @@ def verify_api_contracts_and_report_ui(admin_tok: str, sm_tok: str, iv_tok: str)
     print("4. HEALTH METADATA, RBAC API MATRIX (/model-predict, /gemini-interpret) & REPORT UI FLOW")
     print("=" * 94)
 
-    # A. /api/v1/health exposes git_sha and build_time
+    # A. /api/v1/health exposes git_sha, build_time, and reports_available
     r_health = httpx.get(f"{BASE_URL}/api/v1/health", timeout=5.0)
     assert r_health.status_code == 200, f"/health returned {r_health.status_code}"
     hdata = r_health.json()
     assert hdata.get("status") == "ok" and hdata.get("models_loaded") and hdata.get("data_loaded"), hdata
+    assert isinstance(hdata.get("reports_available"), bool), f"Missing bool reports_available: {hdata}"
     assert hdata.get("git_sha") and hdata["git_sha"] != "unknown", f"Missing git_sha: {hdata}"
     assert hdata.get("build_time") and hdata["build_time"] != "unbuilt", f"Missing build_time: {hdata}"
-    print(f"  OK  GET /api/v1/health -> git_sha={hdata['git_sha']} build_time={hdata['build_time']}")
+    reports_available = hdata["reports_available"]
+    print(f"  OK  GET /api/v1/health -> reports_available={reports_available} git_sha={hdata['git_sha']} build_time={hdata['build_time']}")
+
+    # Legacy non-UUID report ID must return 400
+    r_legacy = httpx.get(
+        f"{BASE_URL}/api/v1/reports/RPT-IND-2026-09-28-225642",
+        headers={"Authorization": f"Bearer {admin_tok}"},
+        timeout=5.0,
+    )
+    assert r_legacy.status_code == 400, f"Expected 400 on legacy non-UUID report_id, got {r_legacy.status_code}"
+    print(f"  OK  GET /api/v1/reports/RPT-IND-2026-09-28-225642 -> {r_legacy.status_code} (strict UUID rejected)")
 
     # B. /model-predict and /gemini-interpret RBAC matrix (401 unauth, 200 admin/site_manager, 403 industry_viewer)
     predict_payload = {"latitude": 21.55, "longitude": 79.70}
@@ -380,11 +391,20 @@ def verify_api_contracts_and_report_ui(admin_tok: str, sm_tok: str, iv_tok: str)
             statuses[rname] = resp.status_code
         print(f"  OK  POST {path:<40} -> {statuses}")
 
-    # C. Authenticated UI report triggers -> 503 clean banner ("unavailable in demo mode"), no alerts/pageerrors
+    # C. UI report buttons: disabled + tooltip when reports_available=false; API 503 verified directly
+    if not reports_available:
+        r_503 = httpx.post(
+            f"{BASE_URL}/api/v1/reports/admin/overview?period_start=2026-09-01&period_end=2026-09-30",
+            headers={"Authorization": f"Bearer {admin_tok}"},
+            timeout=5.0,
+        )
+        assert r_503.status_code == 503, f"Expected 503 when PostgreSQL offline, got {r_503.status_code}"
+        print(f"  OK  POST /api/v1/reports/admin/overview (DB offline) -> {r_503.status_code}")
+
     report_targets = [
-        ("admin-cc", admin_tok, f"{BASE_URL}/?route=admin-control-center", "button:has-text('Reports & Dossiers')", "button:has-text('Generate Live Report')"),
-        ("site_manager-ws", sm_tok, f"{BASE_URL}/?route=workspace/dongri-buzurg", None, "button:has-text('Generate Report')"),
-        ("industry_viewer", iv_tok, f"{BASE_URL}/?route=industry-viewer", None, "button:has-text('Generate Report')"),
+        ("admin-cc", admin_tok, f"{BASE_URL}/?route=admin-control-center", "button:has-text('Reports & Dossiers')", "[data-testid='generate-report-btn']"),
+        ("site_manager-ws", sm_tok, f"{BASE_URL}/?route=workspace/dongri-buzurg", None, "[data-testid='generate-report-btn']"),
+        ("industry_viewer", iv_tok, f"{BASE_URL}/?route=industry-viewer", None, "[data-testid='generate-report-btn']"),
     ]
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", headless=True)
@@ -406,18 +426,21 @@ def verify_api_contracts_and_report_ui(admin_tok: str, sm_tok: str, iv_tok: str)
             if pre_click_sel:
                 page.locator(pre_click_sel).first.click()
                 page.wait_for_timeout(400)
-            with page.expect_response(lambda r: "/api/v1/reports/" in r.url and r.request.method == "POST", timeout=15000) as resp_info:
-                page.locator(btn_sel).first.click()
-            resp_obj = resp_info.value
-            assert resp_obj.status == 503, f"[{label}] Expected 503 when PostgreSQL unavailable, got {resp_obj.status}"
-            banner = page.locator("[data-testid='report-status-banner']").first
-            banner.wait_for(state="visible", timeout=5000)
-            banner_txt = (banner.text_content() or "").strip()
-            assert "unavailable in demo mode" in banner_txt.lower(), f"[{label}] Unexpected banner text: {banner_txt}"
+            btn = page.locator(btn_sel).first
+            btn.wait_for(state="visible", timeout=5000)
+            if not reports_available:
+                assert btn.is_disabled(), f"[{label}] Report button should be disabled when reports_available=false"
+                tip = btn.get_attribute("title") or ""
+                assert tip == "Reporting needs the database (offline in demo mode)", f"[{label}] Unexpected tooltip: {tip}"
+                print(f"  OK  UI Report Button [{label:<15}] -> disabled=True | title='{tip}'")
+            else:
+                with page.expect_response(lambda r: "/api/v1/reports/" in r.url and r.request.method == "POST", timeout=15000) as resp_info:
+                    btn.click()
+                assert resp_info.value.status < 400
+                print(f"  OK  UI Report Trigger [{label:<15}] -> HTTP {resp_info.value.status}")
             assert not dialogs, f"[{label}] Native alert/confirm opened unexpectedly: {dialogs}"
             assert not page_errs, f"[{label}] Page errors: {page_errs}"
             assert not unexpected_console, f"[{label}] Unexpected console errors: {unexpected_console}"
-            print(f"  OK  UI Report Trigger [{label:<15}] -> HTTP {resp_obj.status} | banner='{banner_txt}'")
             ctx.close()
         browser.close()
     print("=" * 94)

@@ -3,6 +3,7 @@ import { type PortalRoute } from './Navbar';
 import { ThemeToggleSwitch } from './ui/ThemeToggleSwitch';
 import { useAuth } from '../contexts/AuthContext';
 import { generateAndDownloadReport } from '../services/apiClient';
+import { useReportsAvailable } from '../hooks/useReportsAvailable';
 
 interface IndustryViewerDashboardProps {
   onNavigate: (route: PortalRoute) => void;
@@ -777,6 +778,7 @@ export const IndustryViewerDashboard: React.FC<IndustryViewerDashboardProps> = (
   const [coverageTimeframe, setCoverageTimeframe] = useState<'annual' | 'q3' | 'multi'>('annual');
   const [expandedMonths, setExpandedMonths] = useState<Record<string, boolean>>({});
   const [reportBanner, setReportBanner] = useState<string | null>(null);
+  const reportsAvailable = useReportsAvailable();
 
   const toggleMonthBreakdown = (monthName: string) => {
     setExpandedMonths(prev => ({
@@ -902,12 +904,15 @@ export const IndustryViewerDashboard: React.FC<IndustryViewerDashboardProps> = (
         {/* Right controls */}
         <div className="flex items-center gap-2">
           <button
+            type="button"
+            data-testid="generate-report-btn"
+            disabled={!reportsAvailable}
             onClick={async () => {
               const res = await generateAndDownloadReport(`/reports/industry?period_start=2026-09-01&period_end=2026-09-30`);
               setReportBanner(res.message);
             }}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-[#D97706] hover:bg-[#B05B04] text-white text-[10px] font-black uppercase tracking-wider rounded-lg shadow-md transition-all cursor-pointer mr-2"
-            title="Generate PDF Report"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-[#D97706] hover:bg-[#B05B04] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#D97706] text-white text-[10px] font-black uppercase tracking-wider rounded-lg shadow-md transition-all cursor-pointer mr-2"
+            title={reportsAvailable ? 'Generate PDF Report' : 'Reporting needs the database (offline in demo mode)'}
           >
             <span className="material-symbols-outlined text-sm">picture_as_pdf</span>
             <span className="hidden md:inline">Generate Report</span>

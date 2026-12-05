@@ -413,3 +413,36 @@ export async function generateAndDownloadReport(postPath: string): Promise<Repor
     return { status: 'error', message: err?.message || 'Report request failed.' };
   }
 }
+
+let reportsAvailableCache: { val: boolean; expiresAt: number } | null = null;
+let reportsAvailableInFlight: Promise<boolean> | null = null;
+
+/**
+ * Fetches /health once per 30s (coalesced across callers) to determine if
+ * PostgreSQL-backed PDF reporting is available.
+ */
+export async function getReportsAvailable(): Promise<boolean> {
+  const now = Date.now();
+  if (reportsAvailableCache && now < reportsAvailableCache.expiresAt) {
+    return reportsAvailableCache.val;
+  }
+  if (reportsAvailableInFlight) {
+    return reportsAvailableInFlight;
+  }
+  reportsAvailableInFlight = (async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/health`, { method: 'GET' });
+      if (!res.ok) return false;
+      const body = await res.json();
+      const ok = Boolean(body?.reports_available);
+      reportsAvailableCache = { val: ok, expiresAt: Date.now() + 30_000 };
+      return ok;
+    } catch {
+      reportsAvailableCache = { val: false, expiresAt: Date.now() + 10_000 };
+      return false;
+    } finally {
+      reportsAvailableInFlight = null;
+    }
+  })();
+  return reportsAvailableInFlight;
+}

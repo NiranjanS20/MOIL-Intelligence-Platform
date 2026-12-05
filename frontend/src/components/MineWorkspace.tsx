@@ -54,6 +54,7 @@ const getMineProductionProfile = (id: string) => {
 };
 import { MINE_BOUNDARIES } from '../lib/prospectivityMapConfig';
 import { apiGet, generateAndDownloadReport } from '../services/apiClient';
+import { useReportsAvailable } from '../hooks/useReportsAvailable';
 
 interface MineWorkspaceProps {
   onNavigate: (route: PortalRoute) => void;
@@ -146,6 +147,21 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [isMineDropdownOpen, setIsMineDropdownOpen] = useState<boolean>(false);
   const [reportNotice, setReportNotice] = useState<string | null>(null);
+  const reportsAvailable = useReportsAvailable();
+  const [showBeams, setShowBeams] = useState<boolean>(false);
+
+  // Defer WebGL Beams mount until after first paint so initial workspace transition is unblocked
+  useEffect(() => {
+    let rafId = 0;
+    let timerId: number | undefined;
+    rafId = requestAnimationFrame(() => {
+      timerId = window.setTimeout(() => setShowBeams(true), 0);
+    });
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (timerId !== undefined) window.clearTimeout(timerId);
+    };
+  }, []);
 
   // Multi-Mine State
   const [selectedMineId, setSelectedMineId] = useState<string>(initialMineId);
@@ -154,15 +170,15 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
 
   const statutoryManagerName =
     normSelectedMineId === 'balaghat' ? 'Er. S. N. Mukherjee' :
-    normSelectedMineId === 'kandri' ? 'Er. V. Gaikwad' :
-    normSelectedMineId === 'beldongri' ? 'Er. D. K. Borkar' :
-    normSelectedMineId === 'munsar' ? 'Er. H. S. Charde' :
-    normSelectedMineId === 'chikla' ? 'Er. P. K. Mandloi' :
-    normSelectedMineId === 'tirodi' ? 'Er. R. S. Bisen' :
-    normSelectedMineId === 'gumgaon' ? 'Er. K. B. Deshmukh' :
-    normSelectedMineId === 'sitapatore' ? 'Er. V. N. Wanjari' :
-    normSelectedMineId === 'ukwa' ? 'Er. S. Maravi' :
-    'Er. S. K. Meshram';
+      normSelectedMineId === 'kandri' ? 'Er. V. Gaikwad' :
+        normSelectedMineId === 'beldongri' ? 'Er. D. K. Borkar' :
+          normSelectedMineId === 'munsar' ? 'Er. H. S. Charde' :
+            normSelectedMineId === 'chikla' ? 'Er. P. K. Mandloi' :
+              normSelectedMineId === 'tirodi' ? 'Er. R. S. Bisen' :
+                normSelectedMineId === 'gumgaon' ? 'Er. K. B. Deshmukh' :
+                  normSelectedMineId === 'sitapatore' ? 'Er. V. N. Wanjari' :
+                    normSelectedMineId === 'ukwa' ? 'Er. S. Maravi' :
+                      'Er. S. K. Meshram';
 
   // Sync state if prop changes
   useEffect(() => {
@@ -195,24 +211,24 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
             gapPct: data.production?.target ? Math.abs(Math.round((data.production.gap / data.production.target) * 100)) : localFallback.gapPct,
             monthlyTrend: (data.production?.monthlyTrend && data.production.monthlyTrend.length > 0)
               ? data.production.monthlyTrend.map((mt: any) => ({
-                  label: mt.month,
-                  actual: mt.actual,
-                  target: mt.target,
-                  forecast: mt.forecast,
-                  confidenceLower: mt.lowerBound,
-                  confidenceUpper: mt.upperBound,
-                  isMonsoon: ['Jun', 'Jul', 'Aug', 'Sep'].some(m => String(mt.month).includes(m))
-                }))
+                label: mt.month,
+                actual: mt.actual,
+                target: mt.target,
+                forecast: mt.forecast,
+                confidenceLower: mt.lowerBound,
+                confidenceUpper: mt.upperBound,
+                isMonsoon: ['Jun', 'Jul', 'Aug', 'Sep'].some(m => String(mt.month).includes(m))
+              }))
               : localFallback.monthlyTrend,
             featureImportance:
               userRole === 'admin'
                 ? (data.riskContributors && data.riskContributors.length > 0)
                   ? data.riskContributors.map((rc: any, idx: number) => ({
-                      feature: rc.factor,
-                      weightPct: rc.importancePct,
-                      category: String(rc.factor || '').toLowerCase().includes('rain') || String(rc.factor || '').toLowerCase().includes('water') ? 'Environmental' : 'Operational',
-                      color: ['#3B82F6', '#10B981', '#06B6D4', '#F59E0B', '#8B5CF6'][idx % 5]
-                    }))
+                    feature: rc.factor,
+                    weightPct: rc.importancePct,
+                    category: String(rc.factor || '').toLowerCase().includes('rain') || String(rc.factor || '').toLowerCase().includes('water') ? 'Environmental' : 'Operational',
+                    color: ['#3B82F6', '#10B981', '#06B6D4', '#F59E0B', '#8B5CF6'][idx % 5]
+                  }))
                   : localFallback.featureImportance
                 : [],
             environmentalFactors: localFallback.environmentalFactors || {
@@ -230,7 +246,7 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [selectedMineId]);
+  }, [selectedMineId, normSelectedMineId, userRole]);
 
   // Fetch ML Forecasting Data
   useEffect(() => {
@@ -404,7 +420,7 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
     if (mineProfile?.plannedTargetTons) {
       setActualOutputInput(mineProfile.currentOutputTons || 4100);
     }
-  }, [mineProfile?.currentOutputTons]);
+  }, [mineProfile?.currentOutputTons, mineProfile?.plannedTargetTons]);
 
   const handleToggleReason = (key: string) => {
     setSelectedReasons((prev) =>
@@ -432,7 +448,7 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
           causes = causeRes.data.causes;
         }
       }
-      
+
       // Fetch Corrective Actions (Workspace)
       setProcessingStep(3);
       let actions = null;
@@ -710,8 +726,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
             act.status === 'PENDING'
               ? 'ACTIONED'
               : act.status === 'ACTIONED'
-              ? 'RESOLVED'
-              : 'PENDING';
+                ? 'RESOLVED'
+                : 'PENDING';
           return { ...act, status: nextStatus };
         }
         return act;
@@ -1524,21 +1540,19 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
 
   return (
     <div
-      className={`min-h-screen font-body select-none transition-colors duration-300 ${
-        isDark
+      className={`min-h-screen font-body select-none transition-colors duration-300 ${isDark
           ? 'bg-[#12151B] text-slate-100 selection:bg-[#D97706] selection:text-[#12151B]'
           : 'bg-[#F4F6F9] text-slate-900 selection:bg-[#1F3864] selection:text-white'
-      }`}
+        }`}
     >
       {/* ========================================================================= */}
       {/* 1. TOP HEADER (THIN HORIZONTAL HEADER) */}
       {/* ========================================================================= */}
       <header
-        className={`h-14 w-full px-4 md:px-6 border-b flex items-center justify-between z-40 fixed top-0 left-0 right-0 backdrop-blur-md transition-colors ${
-          isDark
+        className={`h-14 w-full px-4 md:px-6 border-b flex items-center justify-between z-40 fixed top-0 left-0 right-0 backdrop-blur-md transition-colors ${isDark
             ? 'bg-[#181B20]/95 border-white/10 text-white'
             : 'bg-[#1F3864] border-[#15294A] text-white shadow-md'
-        }`}
+          }`}
       >
         {/* Left Branding & Back to Mine Selection Button */}
         <div className="flex items-center gap-3">
@@ -1581,9 +1595,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
 
           {/* Mine Selector Dropdown Menu */}
           {isMineDropdownOpen && (
-            <div className={`absolute left-1/2 -translate-x-1/2 top-full mt-2 w-80 rounded-xl shadow-2xl z-50 p-2 space-y-1 border ${
-              isDark ? 'bg-[#20242D] border-white/15 text-white' : 'bg-white border-slate-200 text-slate-900'
-            }`}>
+            <div className={`absolute left-1/2 -translate-x-1/2 top-full mt-2 w-80 rounded-xl shadow-2xl z-50 p-2 space-y-1 border ${isDark ? 'bg-[#20242D] border-white/15 text-white' : 'bg-white border-slate-200 text-slate-900'
+              }`}>
               <div className="px-3 py-1 text-[10px] font-black uppercase text-[#D97706] tracking-wider border-b border-slate-200/20">
                 Select Active MOIL Mining Lease
               </div>
@@ -1596,13 +1609,12 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                     onNavigate(`workspace/${m.id}` as PortalRoute);
                     setIsMineDropdownOpen(false);
                   }}
-                  className={`w-full text-left px-3 py-2 rounded text-xs font-bold flex items-center justify-between cursor-pointer transition-colors ${
-                    selectedMineId === m.id
+                  className={`w-full text-left px-3 py-2 rounded text-xs font-bold flex items-center justify-between cursor-pointer transition-colors ${selectedMineId === m.id
                       ? 'bg-[#D97706]/20 border border-[#D97706] text-[#D97706]'
                       : isDark
-                      ? 'text-slate-200 hover:bg-white/10'
-                      : 'text-slate-800 hover:bg-slate-100'
-                  }`}
+                        ? 'text-slate-200 hover:bg-white/10'
+                        : 'text-slate-800 hover:bg-slate-100'
+                    }`}
                 >
                   <div>
                     <span className="block">{m.name}</span>
@@ -1634,12 +1646,15 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
         <div className="flex items-center gap-3">
           {(userRole === 'admin' || userRole === 'site_manager') && (
             <button
+              type="button"
+              data-testid="generate-report-btn"
+              disabled={!reportsAvailable}
               onClick={async () => {
                 const res = await generateAndDownloadReport(`/reports/admin/${selectedMineId}?period_start=2026-09-01&period_end=2026-09-30`);
                 setReportNotice(res.message);
               }}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#D97706] hover:bg-[#B05B04] text-white text-[10px] font-black uppercase tracking-wider rounded-lg shadow-md transition-all cursor-pointer mr-2"
-              title="Generate PDF Report"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#D97706] hover:bg-[#B05B04] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#D97706] text-white text-[10px] font-black uppercase tracking-wider rounded-lg shadow-md transition-all cursor-pointer mr-2"
+              title={reportsAvailable ? 'Generate PDF Report' : 'Reporting needs the database (offline in demo mode)'}
             >
               <span className="material-symbols-outlined text-sm">picture_as_pdf</span>
               <span className="hidden md:inline">Generate Report</span>
@@ -1682,11 +1697,9 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
 
         {/* NARROW DARK SIDEBAR */}
         <aside
-          className={`transition-all duration-300 border-r flex flex-col justify-between shrink-0 z-30 ${
-            sidebarCollapsed ? 'w-16' : 'w-56'
-          } ${
-            isDark ? 'bg-[#14171C] border-white/10' : 'bg-[#1E293B] text-white border-slate-700'
-          }`}
+          className={`transition-all duration-300 border-r flex flex-col justify-between shrink-0 z-30 ${sidebarCollapsed ? 'w-16' : 'w-56'
+            } ${isDark ? 'bg-[#14171C] border-white/10' : 'bg-[#1E293B] text-white border-slate-700'
+            }`}
         >
           {/* Top Sidebar Nav Links */}
           <div className="p-2 space-y-3 overflow-y-auto">
@@ -1707,30 +1720,29 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                 { id: 'alerts', label: 'Alerts', icon: 'notifications' },
                 { id: 'what-if', label: 'What-If Simulator', icon: 'tune' },
               ]
-              .filter((item) => {
-                if (userRole === 'admin') return true;
-                if (userRole === 'site_manager') return SITE_MANAGER_TABS.includes(item.id as OverviewTab);
-                if (userRole === 'industry_viewer') return INDUSTRY_VIEWER_TABS.includes(item.id as OverviewTab);
-                return false;
-              })
-              .map((item) => {
-                const isSelected = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => setActiveTab(item.id as OverviewTab)}
-                    className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                      isSelected
-                        ? 'bg-[#0E7C7B] text-white font-bold shadow-md'
-                        : 'text-slate-400 hover:text-white hover:bg-white/5'
-                    }`}
-                    title={sidebarCollapsed ? item.label : undefined}
-                  >
-                    <span className="material-symbols-outlined text-base shrink-0">{item.icon}</span>
-                    {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
-                  </button>
-                );
-              })}
+                .filter((item) => {
+                  if (userRole === 'admin') return true;
+                  if (userRole === 'site_manager') return SITE_MANAGER_TABS.includes(item.id as OverviewTab);
+                  if (userRole === 'industry_viewer') return INDUSTRY_VIEWER_TABS.includes(item.id as OverviewTab);
+                  return false;
+                })
+                .map((item) => {
+                  const isSelected = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => setActiveTab(item.id as OverviewTab)}
+                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${isSelected
+                          ? 'bg-[#0E7C7B] text-white font-bold shadow-md'
+                          : 'text-slate-400 hover:text-white hover:bg-white/5'
+                        }`}
+                      title={sidebarCollapsed ? item.label : undefined}
+                    >
+                      <span className="material-symbols-outlined text-base shrink-0">{item.icon}</span>
+                      {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                    </button>
+                  );
+                })}
             </div>
 
             {/* Portfolio section “ admin only */}
@@ -1749,9 +1761,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                       <button
                         key={item.id}
                         onClick={() => setActiveTab(item.id as OverviewTab)}
-                        className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                          isSelected ? 'bg-[#0E7C7B] text-white font-bold shadow-md' : 'text-slate-400 hover:text-white hover:bg-white/5'
-                        }`}
+                        className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${isSelected ? 'bg-[#0E7C7B] text-white font-bold shadow-md' : 'text-slate-400 hover:text-white hover:bg-white/5'
+                          }`}
                         title={sidebarCollapsed ? item.label : undefined}
                       >
                         <span className="material-symbols-outlined text-base shrink-0">{item.icon}</span>
@@ -1779,9 +1790,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                       <button
                         key={item.id}
                         onClick={() => setActiveTab(item.id as OverviewTab)}
-                        className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                          isSelected ? 'bg-[#0E7C7B] text-white font-bold shadow-md' : 'text-slate-400 hover:text-white hover:bg-white/5'
-                        }`}
+                        className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${isSelected ? 'bg-[#0E7C7B] text-white font-bold shadow-md' : 'text-slate-400 hover:text-white hover:bg-white/5'
+                          }`}
                         title={sidebarCollapsed ? item.label : undefined}
                       >
                         <span className="material-symbols-outlined text-base shrink-0">{item.icon}</span>
@@ -1796,13 +1806,12 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
             {/* Role badge at bottom of top section */}
             {!sidebarCollapsed && (
               <div className="mt-3 mx-2">
-                <div className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-[10px] font-bold ${
-                  userRole === 'admin'
+                <div className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-[10px] font-bold ${userRole === 'admin'
                     ? 'bg-amber-500/10 border-amber-500/25 text-amber-400'
                     : userRole === 'industry_viewer'
-                    ? 'bg-blue-500/10 border-blue-500/25 text-blue-400'
-                    : 'bg-teal-500/10 border-teal-500/25 text-teal-400'
-                }`}>
+                      ? 'bg-blue-500/10 border-blue-500/25 text-blue-400'
+                      : 'bg-teal-500/10 border-teal-500/25 text-teal-400'
+                  }`}>
                   <span className="material-symbols-outlined text-sm">
                     {userRole === 'admin' ? 'shield' : userRole === 'industry_viewer' ? 'visibility' : 'badge'}
                   </span>
@@ -1855,21 +1864,23 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
               className="p-8 sm:p-12 lg:p-14 rounded-3xl border border-white/20 relative overflow-hidden shadow-2xl min-h-[360px] md:min-h-[400px] flex flex-col justify-center transition-all duration-300"
             >
               {/* React Bits Interactive WebGL Beams Background */}
-              <div className="absolute inset-0 z-0 pointer-events-none">
-                <Suspense fallback={null}>
-                  <Beams
-                    beamWidth={3.5}
-                    beamHeight={25}
-                    beamNumber={8}
-                    lightColor="#FFC107"
-                    beamColor="#185a9d"
-                    backgroundColor="#020914"
-                    speed={1.5}
-                    noiseIntensity={1.2}
-                    scale={0.22}
-                    rotation={20}
-                  />
-                </Suspense>
+              <div className="absolute inset-0 z-0 pointer-events-none bg-[#020914]">
+                {showBeams && (
+                  <Suspense fallback={null}>
+                    <Beams
+                      beamWidth={3.5}
+                      beamHeight={25}
+                      beamNumber={8}
+                      lightColor="#FFC107"
+                      beamColor="#185a9d"
+                      backgroundColor="#020914"
+                      speed={1.5}
+                      noiseIntensity={1.2}
+                      scale={0.22}
+                      rotation={20}
+                    />
+                  </Suspense>
+                )}
               </div>
 
               {/* Light Overlay Tint for Maximum Background Beam Visibility & High Text Contrast */}
@@ -1932,16 +1943,14 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
               {/* UPPER HERO SECTION */}
               <div className="w-full">
                 {/* CURRENT STATUS & GEOLOGICAL CONTEXT HERO CARD */}
-                <div className={`rounded-3xl border-2 p-6 sm:p-7 relative overflow-hidden transition-all duration-300 shadow-xl group ${
-                  isDark
+                <div className={`rounded-3xl border-2 p-6 sm:p-7 relative overflow-hidden transition-all duration-300 shadow-xl group ${isDark
                     ? 'bg-gradient-to-br from-[#081524] via-[#0E2036] to-[#142C4B] border-blue-900/50 text-white'
                     : 'bg-gradient-to-br from-[#0C3466] via-[#14498C] to-[#1C5EB3] border-[#1C5EB3]/50 text-white'
-                }`}>
+                  }`}>
                   {/* Background Artwork Layer (Blended Integration) */}
                   <div
-                    className={`absolute inset-0 bg-cover bg-center transition-transform duration-700 ease-out group-hover:scale-105 pointer-events-none ${
-                      isDark ? 'opacity-40 mix-blend-screen' : 'opacity-55 mix-blend-multiply'
-                    }`}
+                    className={`absolute inset-0 bg-cover bg-center transition-transform duration-700 ease-out group-hover:scale-105 pointer-events-none ${isDark ? 'opacity-40 mix-blend-screen' : 'opacity-55 mix-blend-multiply'
+                      }`}
                     style={{
                       backgroundImage: `url('/assets/status_editorial_collage.webp')`,
                     }}
@@ -2033,11 +2042,10 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
               {/* ========================================================================= */}
               {/* KEY PERFORMANCE INDICATORS (BLUE HERO STRIP + CLEAN SUBTLE CARDS)        */}
               {/* ========================================================================= */}
-              <div className={`p-6 sm:p-7 rounded-3xl border relative overflow-hidden shadow-xl transition-all duration-300 ${
-                isDark
+              <div className={`p-6 sm:p-7 rounded-3xl border relative overflow-hidden shadow-xl transition-all duration-300 ${isDark
                   ? 'bg-gradient-to-r from-[#141820] via-[#181D27] to-[#141820] border-white/10'
                   : 'bg-gradient-to-r from-[#002452] via-[#0E3870] to-[#194E96] border-[#002452]/30 text-white'
-              }`}>
+                }`}>
                 {/* Subtle Geometric Background Motif */}
                 <div className="absolute inset-0 pointer-events-none opacity-10">
                   <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
@@ -2065,11 +2073,10 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                     </p>
                   </div>
 
-                  <span className={`text-[10px] font-mono font-bold uppercase tracking-wider px-3 py-1 rounded-full shrink-0 self-start sm:self-auto border ${
-                    isDark
+                  <span className={`text-[10px] font-mono font-bold uppercase tracking-wider px-3 py-1 rounded-full shrink-0 self-start sm:self-auto border ${isDark
                       ? 'bg-white/5 border-white/10 text-slate-300'
                       : 'bg-white/15 border-white/25 text-white backdrop-blur-xs'
-                  }`}>
+                    }`}>
                     CYCLE: {new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }).toUpperCase()}
                   </span>
                 </div>
@@ -2077,20 +2084,17 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                 {/* 4 Clean Subtle Tinted Cards */}
                 <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                   {/* CARD 1: CURRENT PRODUCTION (SUBTLE SAGE/MINT TINT) */}
-                  <div className={`p-5 rounded-2xl border flex flex-col justify-between space-y-3.5 transition-all duration-300 hover:-translate-y-1 ${
-                    isDark
+                  <div className={`p-5 rounded-2xl border flex flex-col justify-between space-y-3.5 transition-all duration-300 hover:-translate-y-1 ${isDark
                       ? 'bg-[#062419]/60 border-emerald-500/30 shadow-lg hover:border-emerald-400/50 text-emerald-50'
                       : 'bg-[#EEF9F2] border-[#C2E8D2] shadow-md shadow-blue-950/10 hover:shadow-lg hover:border-emerald-300 text-slate-900'
-                  }`}>
+                    }`}>
                     <div className="flex items-center justify-between">
-                      <span className={`text-[10px] font-mono font-black uppercase tracking-wider ${
-                        isDark ? 'text-emerald-300' : 'text-[#0E6245]'
-                      }`}>
+                      <span className={`text-[10px] font-mono font-black uppercase tracking-wider ${isDark ? 'text-emerald-300' : 'text-[#0E6245]'
+                        }`}>
                         CURRENT PRODUCTION
                       </span>
-                      <div className={`w-6 h-6 rounded-full flex items-center justify-center shadow-xs ${
-                        isDark ? 'bg-white/10 text-emerald-300' : 'bg-white text-blue-600 border border-blue-100'
-                      }`}>
+                      <div className={`w-6 h-6 rounded-full flex items-center justify-center shadow-xs ${isDark ? 'bg-white/10 text-emerald-300' : 'bg-white text-blue-600 border border-blue-100'
+                        }`}>
                         <span className="material-symbols-outlined text-[13px]">trending_up</span>
                       </div>
                     </div>
@@ -2130,20 +2134,17 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                   </div>
 
                   {/* CARD 2: TARGET ALLOCATION (SUBTLE ICE BLUE TINT) */}
-                  <div className={`p-5 rounded-2xl border flex flex-col justify-between space-y-3.5 transition-all duration-300 hover:-translate-y-1 ${
-                    isDark
+                  <div className={`p-5 rounded-2xl border flex flex-col justify-between space-y-3.5 transition-all duration-300 hover:-translate-y-1 ${isDark
                       ? 'bg-[#0B213D]/60 border-blue-500/30 shadow-lg hover:border-blue-400/50 text-blue-50'
                       : 'bg-[#EEF5FC] border-[#C3DCF9] shadow-md shadow-blue-950/10 hover:shadow-lg hover:border-blue-300 text-slate-900'
-                  }`}>
+                    }`}>
                     <div className="flex items-center justify-between">
-                      <span className={`text-[10px] font-mono font-black uppercase tracking-wider ${
-                        isDark ? 'text-blue-300' : 'text-[#1E40AF]'
-                      }`}>
+                      <span className={`text-[10px] font-mono font-black uppercase tracking-wider ${isDark ? 'text-blue-300' : 'text-[#1E40AF]'
+                        }`}>
                         TARGET ALLOCATION
                       </span>
-                      <div className={`w-6 h-6 rounded-full flex items-center justify-center shadow-xs ${
-                        isDark ? 'bg-white/10 text-blue-300' : 'bg-white text-blue-600 border border-blue-100'
-                      }`}>
+                      <div className={`w-6 h-6 rounded-full flex items-center justify-center shadow-xs ${isDark ? 'bg-white/10 text-blue-300' : 'bg-white text-blue-600 border border-blue-100'
+                        }`}>
                         <span className="material-symbols-outlined text-[13px]">flag</span>
                       </div>
                     </div>
@@ -2156,9 +2157,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                         <span className={`text-xs font-bold ml-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>t</span>
                       </div>
 
-                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-black uppercase tracking-wider border shrink-0 ${
-                        isDark ? 'bg-blue-500/20 text-blue-300 border-blue-400/40' : 'bg-white/90 text-blue-800 border-blue-200'
-                      }`}>
+                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-black uppercase tracking-wider border shrink-0 ${isDark ? 'bg-blue-500/20 text-blue-300 border-blue-400/40' : 'bg-white/90 text-blue-800 border-blue-200'
+                        }`}>
                         FIXED QUOTA
                       </span>
                     </div>
@@ -2167,29 +2167,25 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                       <span className={`font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                         Current month allocation
                       </span>
-                      <span className={`px-2 py-0.5 rounded font-mono font-extrabold border ${
-                        isDark ? 'bg-blue-900/40 text-blue-200 border-blue-700/40' : 'bg-white/90 text-slate-800 border-blue-100'
-                      }`}>
+                      <span className={`px-2 py-0.5 rounded font-mono font-extrabold border ${isDark ? 'bg-blue-900/40 text-blue-200 border-blue-700/40' : 'bg-white/90 text-slate-800 border-blue-100'
+                        }`}>
                         161.2 t/day
                       </span>
                     </div>
                   </div>
 
                   {/* CARD 3: PROSPECTIVITY (SUBTLE WARM AMBER TINT) */}
-                  <div className={`p-5 rounded-2xl border flex flex-col justify-between space-y-3.5 transition-all duration-300 hover:-translate-y-1 ${
-                    isDark
+                  <div className={`p-5 rounded-2xl border flex flex-col justify-between space-y-3.5 transition-all duration-300 hover:-translate-y-1 ${isDark
                       ? 'bg-[#291B07]/60 border-amber-500/30 shadow-lg hover:border-amber-400/50 text-amber-50'
                       : 'bg-[#FEF8EC] border-[#FCE4B6] shadow-md shadow-blue-950/10 hover:shadow-lg hover:border-amber-300 text-slate-900'
-                  }`}>
+                    }`}>
                     <div className="flex items-center justify-between">
-                      <span className={`text-[10px] font-mono font-black uppercase tracking-wider ${
-                        isDark ? 'text-amber-300' : 'text-[#92400E]'
-                      }`}>
+                      <span className={`text-[10px] font-mono font-black uppercase tracking-wider ${isDark ? 'text-amber-300' : 'text-[#92400E]'
+                        }`}>
                         PROSPECTIVITY
                       </span>
-                      <div className={`w-6 h-6 rounded-full flex items-center justify-center shadow-xs ${
-                        isDark ? 'bg-white/10 text-amber-300' : 'bg-white text-blue-600 border border-blue-100'
-                      }`}>
+                      <div className={`w-6 h-6 rounded-full flex items-center justify-center shadow-xs ${isDark ? 'bg-white/10 text-amber-300' : 'bg-white text-blue-600 border border-blue-100'
+                        }`}>
                         <span className="material-symbols-outlined text-[13px]">layers</span>
                       </div>
                     </div>
@@ -2199,9 +2195,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                         82%
                       </span>
 
-                      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border shrink-0 ${
-                        isDark ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40' : 'bg-[#DCFCE7] text-[#15803D] border-emerald-300'
-                      }`}>
+                      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border shrink-0 ${isDark ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40' : 'bg-[#DCFCE7] text-[#15803D] border-emerald-300'
+                        }`}>
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                         <span>HIGH CONFIDENCE</span>
                       </span>
@@ -2211,29 +2206,25 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                       <span className={`font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                         Highest potential:
                       </span>
-                      <span className={`px-2 py-0.5 rounded font-bold border ${
-                        isDark ? 'bg-amber-900/40 text-amber-200 border-amber-700/40' : 'bg-white/90 text-amber-950 border-amber-200'
-                      }`}>
+                      <span className={`px-2 py-0.5 rounded font-bold border ${isDark ? 'bg-amber-900/40 text-amber-200 border-amber-700/40' : 'bg-white/90 text-amber-950 border-amber-200'
+                        }`}>
                         Zone 14
                       </span>
                     </div>
                   </div>
 
                   {/* CARD 4: ACTIVE ALERTS (SUBTLE BLUSH ROSE TINT) */}
-                  <div className={`p-5 rounded-2xl border flex flex-col justify-between space-y-3.5 transition-all duration-300 hover:-translate-y-1 ${
-                    isDark
+                  <div className={`p-5 rounded-2xl border flex flex-col justify-between space-y-3.5 transition-all duration-300 hover:-translate-y-1 ${isDark
                       ? 'bg-[#2B0E14]/60 border-rose-500/30 shadow-lg hover:border-rose-400/50 text-rose-50'
                       : 'bg-[#FDF1F0] border-[#FBCFD0] shadow-md shadow-blue-950/10 hover:shadow-lg hover:border-rose-300 text-slate-900'
-                  }`}>
+                    }`}>
                     <div className="flex items-center justify-between">
-                      <span className={`text-[10px] font-mono font-black uppercase tracking-wider ${
-                        isDark ? 'text-rose-300' : 'text-[#9F1239]'
-                      }`}>
+                      <span className={`text-[10px] font-mono font-black uppercase tracking-wider ${isDark ? 'text-rose-300' : 'text-[#9F1239]'
+                        }`}>
                         ACTIVE ALERTS
                       </span>
-                      <div className={`w-6 h-6 rounded-full flex items-center justify-center shadow-xs ${
-                        isDark ? 'bg-white/10 text-rose-300' : 'bg-white text-blue-600 border border-blue-100'
-                      }`}>
+                      <div className={`w-6 h-6 rounded-full flex items-center justify-center shadow-xs ${isDark ? 'bg-white/10 text-rose-300' : 'bg-white text-blue-600 border border-blue-100'
+                        }`}>
                         <span className="material-symbols-outlined text-[13px]">notifications</span>
                       </div>
                     </div>
@@ -2243,23 +2234,20 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                         2
                       </span>
 
-                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-black uppercase tracking-wider border shrink-0 ${
-                        isDark ? 'bg-rose-500/20 text-rose-300 border-rose-400/40' : 'bg-white/90 text-[#BE123C] border-rose-200'
-                      }`}>
+                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-black uppercase tracking-wider border shrink-0 ${isDark ? 'bg-rose-500/20 text-rose-300 border-rose-400/40' : 'bg-white/90 text-[#BE123C] border-rose-200'
+                        }`}>
                         ACTION REQUIRED
                       </span>
                     </div>
 
                     <div className="flex items-center gap-1.5 pt-1">
-                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold border ${
-                        isDark ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : 'bg-white/90 text-rose-800 border-rose-200'
-                      }`}>
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold border ${isDark ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : 'bg-white/90 text-rose-800 border-rose-200'
+                        }`}>
                         <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
                         <span>1 High Risk</span>
                       </span>
-                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold border ${
-                        isDark ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-white/90 text-amber-800 border-amber-200'
-                      }`}>
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold border ${isDark ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-white/90 text-amber-800 border-amber-200'
+                        }`}>
                         <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                         <span>1 Med Risk</span>
                       </span>
@@ -2269,24 +2257,21 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
               </div>
 
               {/* MANGANESE CORE OPERATIONS & TELEMETRY HUB (UNIFIED CONTAINER) */}
-              <div className={`p-5 sm:p-6 lg:p-7 rounded-3xl border space-y-6 transition-all relative ${
-                isDark
+              <div className={`p-5 sm:p-6 lg:p-7 rounded-3xl border space-y-6 transition-all relative ${isDark
                   ? 'bg-gradient-to-b from-[#12161E] via-[#0E1217] to-[#0A0D12] border-slate-700/80 shadow-2xl'
                   : 'bg-gradient-to-b from-[#D4DEEB] via-[#C6D2E2] to-[#B8C6D7] border-slate-400/90 shadow-lg'
-              }`}>
+                }`}>
                 {/* Subtle Manganese Ore Shimmer / Metallic Grain Glow */}
                 <div className="absolute inset-0 pointer-events-none rounded-3xl bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-400/15 via-transparent to-transparent" />
 
                 {/* ROW 1: OPERATIONAL HEALTH & PROSPECTIVITY SNAPSHOT */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch relative z-10">
-                  <div className={`lg:col-span-7 p-6 rounded-2xl border-2 space-y-4 ${
-                    isDark
+                  <div className={`lg:col-span-7 p-6 rounded-2xl border-2 space-y-4 ${isDark
                       ? 'bg-[#20170B] border-amber-500/30 shadow-xl text-white'
                       : 'bg-[#FEF8EC] border-[#FCE4B6] shadow-sm text-[#1B1B1C]'
-                  }`}>
-                    <div className={`flex items-center justify-between border-b pb-3.5 ${
-                      isDark ? 'border-white/10' : 'border-amber-200/70'
                     }`}>
+                    <div className={`flex items-center justify-between border-b pb-3.5 ${isDark ? 'border-white/10' : 'border-amber-200/70'
+                      }`}>
                       <h2 className={`font-headline font-black text-sm uppercase tracking-wider flex items-center gap-2 ${textPrimary}`}>
                         <span className="material-symbols-outlined text-[#0E7C7B] text-base">health_metrics</span>
                         OPERATIONAL HEALTH
@@ -2297,11 +2282,10 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                      <div className={`p-4 rounded-xl border-2 space-y-1 transition-all ${
-                        isDark
+                      <div className={`p-4 rounded-xl border-2 space-y-1 transition-all ${isDark
                           ? 'bg-[#072422]/60 border-teal-500/60 shadow-lg shadow-black/20'
                           : 'bg-[#EEF9F7] border-[#0E7C7B] shadow-xs'
-                      }`}>
+                        }`}>
                         <span className={`text-[10px] font-bold uppercase block ${isDark ? 'text-teal-300' : 'text-teal-800'}`}>
                           EQUIPMENT AVAILABILITY
                         </span>
@@ -2311,11 +2295,10 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                         <span className={`text-[10px] font-bold block ${isDark ? 'text-teal-400' : 'text-[#0E7C7B]'}`}>Fleet operational</span>
                       </div>
 
-                      <div className={`p-4 rounded-xl border-2 space-y-1 transition-all ${
-                        isDark
+                      <div className={`p-4 rounded-xl border-2 space-y-1 transition-all ${isDark
                           ? 'bg-[#291B07]/60 border-amber-500/60 shadow-lg shadow-black/20'
                           : 'bg-[#FEF8EC] border-[#D97706] shadow-xs'
-                      }`}>
+                        }`}>
                         <span className={`text-[10px] font-bold uppercase block ${isDark ? 'text-amber-300' : 'text-amber-800'}`}>
                           BLASTING STATUS
                         </span>
@@ -2325,11 +2308,10 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                         <span className={`text-[10px] font-bold block ${isDark ? 'text-amber-400' : 'text-amber-800'}`}>Bench clearance</span>
                       </div>
 
-                      <div className={`p-4 rounded-xl border-2 space-y-1 transition-all ${
-                        isDark
+                      <div className={`p-4 rounded-xl border-2 space-y-1 transition-all ${isDark
                           ? 'bg-[#062419]/60 border-emerald-500/60 shadow-lg shadow-black/20'
                           : 'bg-[#EEF9F2] border-[#059669] shadow-xs'
-                      }`}>
+                        }`}>
                         <span className={`text-[10px] font-bold uppercase block ${isDark ? 'text-emerald-300' : 'text-emerald-800'}`}>
                           PRODUCTION EFFICIENCY
                         </span>
@@ -2341,34 +2323,29 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                     </div>
                   </div>
 
-                  <div className={`lg:col-span-5 p-6 rounded-2xl border-2 flex flex-col justify-between space-y-4 ${
-                    isDark
+                  <div className={`lg:col-span-5 p-6 rounded-2xl border-2 flex flex-col justify-between space-y-4 ${isDark
                       ? 'bg-[#101C2E] border-blue-500/30 shadow-xl text-white'
                       : 'bg-[#EFF6FF] border-[#002452]/20 shadow-sm text-[#1B1B1C]'
-                  }`}>
+                    }`}>
                     <div className="space-y-4">
-                      <div className={`flex items-center justify-between border-b pb-3.5 ${
-                        isDark ? 'border-white/10' : 'border-[#002452]/15'
-                      }`}>
-                        <h2 className={`font-headline font-bold text-base uppercase tracking-wide flex items-center gap-2 ${
-                          isDark ? 'text-white' : 'text-[#002452]'
+                      <div className={`flex items-center justify-between border-b pb-3.5 ${isDark ? 'border-white/10' : 'border-[#002452]/15'
                         }`}>
+                        <h2 className={`font-headline font-bold text-base uppercase tracking-wide flex items-center gap-2 ${isDark ? 'text-white' : 'text-[#002452]'
+                          }`}>
                           <span className={`material-symbols-outlined text-lg ${isDark ? 'text-blue-400' : 'text-[#002452]'}`}>layers</span>
                           PROSPECTIVITY SNAPSHOT
                         </h2>
-                        <span className={`text-xs font-mono font-bold uppercase ${
-                          isDark ? 'text-blue-400' : 'text-[#002452]/80'
-                        }`}>
+                        <span className={`text-xs font-mono font-bold uppercase ${isDark ? 'text-blue-400' : 'text-[#002452]/80'
+                          }`}>
                           SPATIAL MODEL
                         </span>
                       </div>
 
                       <div className="grid grid-cols-2 gap-3.5">
-                        <div className={`p-3.5 rounded-xl border transition-all ${
-                          isDark
+                        <div className={`p-3.5 rounded-xl border transition-all ${isDark
                             ? 'bg-[#0A2548] border-blue-400/20 text-white'
                             : 'bg-[#002452] border-[#002452] text-white shadow-xs'
-                        }`}>
+                          }`}>
                           <span className="text-[11px] font-medium uppercase tracking-wider text-blue-200 block mb-1">
                             Overall Score
                           </span>
@@ -2377,11 +2354,10 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                           </span>
                         </div>
 
-                        <div className={`p-3.5 rounded-xl border transition-all ${
-                          isDark
+                        <div className={`p-3.5 rounded-xl border transition-all ${isDark
                             ? 'bg-[#103565] border-blue-400/20 text-white'
                             : 'bg-[#0F3B7A] border-[#0F3B7A] text-white shadow-xs'
-                        }`}>
+                          }`}>
                           <span className="text-[11px] font-medium uppercase tracking-wider text-blue-200 block mb-1">
                             Highest Potential
                           </span>
@@ -2390,11 +2366,10 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                           </span>
                         </div>
 
-                        <div className={`p-3.5 rounded-xl border transition-all ${
-                          isDark
+                        <div className={`p-3.5 rounded-xl border transition-all ${isDark
                             ? 'bg-[#154682] border-blue-400/20 text-white'
                             : 'bg-[#18539E] border-[#18539E] text-white shadow-xs'
-                        }`}>
+                          }`}>
                           <span className="text-[11px] font-medium uppercase tracking-wider text-blue-200 block mb-1">
                             Accessible
                           </span>
@@ -2403,11 +2378,10 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                           </span>
                         </div>
 
-                        <div className={`p-3.5 rounded-xl border transition-all ${
-                          isDark
+                        <div className={`p-3.5 rounded-xl border transition-all ${isDark
                             ? 'bg-[#0D4B73] border-blue-400/20 text-white'
                             : 'bg-[#0A6291] border-[#0A6291] text-white shadow-xs'
-                        }`}>
+                          }`}>
                           <span className="text-[11px] font-medium uppercase tracking-wider text-blue-200 block mb-1">
                             Recoverable
                           </span>
@@ -2420,11 +2394,10 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
 
                     <button
                       onClick={() => setActiveTab('prospectivity')}
-                      className={`w-full py-3 rounded-xl font-black text-xs uppercase tracking-wider transition-all text-center flex items-center justify-center gap-2 cursor-pointer shadow-md ${
-                        isDark
+                      className={`w-full py-3 rounded-xl font-black text-xs uppercase tracking-wider transition-all text-center flex items-center justify-center gap-2 cursor-pointer shadow-md ${isDark
                           ? 'bg-[#D97706] hover:bg-[#F59E0B] text-slate-950 shadow-amber-500/10'
                           : 'bg-[#D97706] hover:bg-[#B45309] text-white shadow-amber-500/20'
-                      }`}
+                        }`}
                     >
                       <span>Open Prospectivity Map</span>
                       <span className="material-symbols-outlined text-sm">open_in_new</span>
@@ -2434,11 +2407,10 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
 
                 {/* ROW 2: ENVIRONMENTAL CONDITIONS & RECENT ACTIVITY */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch relative z-10">
-                  <div className={`lg:col-span-7 p-6 rounded-2xl border-2 relative overflow-hidden flex flex-col justify-between min-h-[340px] ${
-                    isDark
+                  <div className={`lg:col-span-7 p-6 rounded-2xl border-2 relative overflow-hidden flex flex-col justify-between min-h-[340px] ${isDark
                       ? 'border-white/10 shadow-xl text-white bg-[#181B20]'
                       : 'border-slate-200/90 shadow-sm text-[#1B1B1C] bg-white'
-                  }`}>
+                    }`}>
                     {/* Topographic Landscape Background with smooth gradient wash */}
                     <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
                       <img
@@ -2449,22 +2421,19 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                         className="w-full h-full object-cover object-bottom opacity-85 transition-transform duration-700 group-hover:scale-105"
                       />
                       <div
-                        className={`absolute inset-0 ${
-                          isDark
+                        className={`absolute inset-0 ${isDark
                             ? 'bg-gradient-to-b from-[#181B20]/95 via-[#181B20]/80 to-[#181B20]/50'
                             : 'bg-gradient-to-b from-white/95 via-white/80 to-white/35'
-                        }`}
+                          }`}
                       />
                     </div>
 
                     {/* Foreground Content */}
                     <div className="relative z-10 space-y-4">
-                      <div className={`flex items-center justify-between border-b pb-3.5 ${
-                        isDark ? 'border-white/15' : 'border-slate-300/80'
-                      }`}>
-                        <h2 className={`font-headline font-black text-sm uppercase tracking-wider flex items-center gap-2 ${
-                          isDark ? 'text-white' : 'text-[#002452]'
+                      <div className={`flex items-center justify-between border-b pb-3.5 ${isDark ? 'border-white/15' : 'border-slate-300/80'
                         }`}>
+                        <h2 className={`font-headline font-black text-sm uppercase tracking-wider flex items-center gap-2 ${isDark ? 'text-white' : 'text-[#002452]'
+                          }`}>
                           <span className="material-symbols-outlined text-[#0E7C7B] text-base">thermostat</span>
                           ENVIRONMENTAL CONDITIONS
                         </h2>
@@ -2488,105 +2457,89 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
                         {/* RAINFALL */}
-                        <div className={`p-4 rounded-xl border space-y-1.5 transition-all duration-200 hover:-translate-y-0.5 backdrop-blur-md ${
-                          isDark
+                        <div className={`p-4 rounded-xl border space-y-1.5 transition-all duration-200 hover:-translate-y-0.5 backdrop-blur-md ${isDark
                             ? 'bg-[#0B213D]/70 border-blue-500/30 hover:border-blue-400/60 shadow-sm text-blue-100'
                             : 'bg-[#F4F9FD]/90 border-[#D0E2F5] hover:border-[#A8CCE8] shadow-xs text-slate-900'
-                        }`}>
+                          }`}>
                           <div className="flex items-center justify-between">
-                            <span className={`text-[10px] font-mono font-bold uppercase tracking-wider ${
-                              isDark ? 'text-blue-300/80' : 'text-[#1B4D85]'
-                            }`}>
+                            <span className={`text-[10px] font-mono font-bold uppercase tracking-wider ${isDark ? 'text-blue-300/80' : 'text-[#1B4D85]'
+                              }`}>
                               RAINFALL (MM)
                             </span>
                             <span className="material-symbols-outlined text-sm text-blue-500">rainy</span>
                           </div>
-                          <span className={`font-headline font-black text-2xl block leading-tight ${
-                            isDark ? 'text-blue-300' : 'text-[#0B3B70]'
-                          }`}>
+                          <span className={`font-headline font-black text-2xl block leading-tight ${isDark ? 'text-blue-300' : 'text-[#0B3B70]'
+                            }`}>
                             {liveWeather ? `${liveWeather.rainfallMm} mm` : '4.2 mm'}
                           </span>
-                          <span className={`text-[10px] block truncate ${
-                            isDark ? 'text-slate-300' : 'text-slate-600'
-                          }`}>
+                          <span className={`text-[10px] block truncate ${isDark ? 'text-slate-300' : 'text-slate-600'
+                            }`}>
                             {liveWeather?.isLive ? 'Live Station Rain' : 'IMD Precip Station'}
                           </span>
                         </div>
 
                         {/* HUMIDITY */}
-                        <div className={`p-4 rounded-xl border space-y-1.5 transition-all duration-200 hover:-translate-y-0.5 backdrop-blur-md ${
-                          isDark
+                        <div className={`p-4 rounded-xl border space-y-1.5 transition-all duration-200 hover:-translate-y-0.5 backdrop-blur-md ${isDark
                             ? 'bg-[#08292E]/70 border-cyan-500/30 hover:border-cyan-400/60 shadow-sm text-cyan-100'
                             : 'bg-[#F2FCFC]/90 border-[#C7EFF1] hover:border-[#9CE0E4] shadow-xs text-slate-900'
-                        }`}>
+                          }`}>
                           <div className="flex items-center justify-between">
-                            <span className={`text-[10px] font-mono font-bold uppercase tracking-wider ${
-                              isDark ? 'text-cyan-300/80' : 'text-[#0E707D]'
-                            }`}>
+                            <span className={`text-[10px] font-mono font-bold uppercase tracking-wider ${isDark ? 'text-cyan-300/80' : 'text-[#0E707D]'
+                              }`}>
                               HUMIDITY
                             </span>
                             <span className="material-symbols-outlined text-sm text-cyan-500">humidity_percentage</span>
                           </div>
-                          <span className={`font-headline font-black text-2xl block leading-tight ${
-                            isDark ? 'text-cyan-300' : 'text-[#08636E]'
-                          }`}>
+                          <span className={`font-headline font-black text-2xl block leading-tight ${isDark ? 'text-cyan-300' : 'text-[#08636E]'
+                            }`}>
                             {liveWeather ? `${liveWeather.humidity}%` : '68%'}
                           </span>
-                          <span className={`text-[10px] block truncate ${
-                            isDark ? 'text-slate-300' : 'text-slate-600'
-                          }`}>
+                          <span className={`text-[10px] block truncate ${isDark ? 'text-slate-300' : 'text-slate-600'
+                            }`}>
                             Ambient Air RH
                           </span>
                         </div>
 
                         {/* SOIL MOISTURE */}
-                        <div className={`p-4 rounded-xl border space-y-1.5 transition-all duration-200 hover:-translate-y-0.5 backdrop-blur-md ${
-                          isDark
+                        <div className={`p-4 rounded-xl border space-y-1.5 transition-all duration-200 hover:-translate-y-0.5 backdrop-blur-md ${isDark
                             ? 'bg-[#291B07]/70 border-amber-500/30 hover:border-amber-400/60 shadow-sm text-amber-100'
                             : 'bg-[#FEFBF4]/90 border-[#F8E8C8] hover:border-[#EDD49F] shadow-xs text-slate-900'
-                        }`}>
+                          }`}>
                           <div className="flex items-center justify-between">
-                            <span className={`text-[10px] font-mono font-bold uppercase tracking-wider ${
-                              isDark ? 'text-amber-300/80' : 'text-[#995C14]'
-                            }`}>
+                            <span className={`text-[10px] font-mono font-bold uppercase tracking-wider ${isDark ? 'text-amber-300/80' : 'text-[#995C14]'
+                              }`}>
                               SOIL MOISTURE
                             </span>
                             <span className="material-symbols-outlined text-sm text-amber-500">terrain</span>
                           </div>
-                          <span className={`font-headline font-black text-2xl block leading-tight ${
-                            isDark ? 'text-amber-300' : 'text-[#8B500C]'
-                          }`}>
+                          <span className={`font-headline font-black text-2xl block leading-tight ${isDark ? 'text-amber-300' : 'text-[#8B500C]'
+                            }`}>
                             38%
                           </span>
-                          <span className={`text-[10px] block truncate ${
-                            isDark ? 'text-slate-300' : 'text-slate-600'
-                          }`}>
+                          <span className={`text-[10px] block truncate ${isDark ? 'text-slate-300' : 'text-slate-600'
+                            }`}>
                             Pit Bench Sensor
                           </span>
                         </div>
 
                         {/* TEMPERATURE */}
-                        <div className={`p-4 rounded-xl border space-y-1.5 transition-all duration-200 hover:-translate-y-0.5 backdrop-blur-md ${
-                          isDark
+                        <div className={`p-4 rounded-xl border space-y-1.5 transition-all duration-200 hover:-translate-y-0.5 backdrop-blur-md ${isDark
                             ? 'bg-[#2B1309]/70 border-orange-500/30 hover:border-orange-400/60 shadow-sm text-orange-100'
                             : 'bg-[#FFF9F5]/90 border-[#FCE0D2] hover:border-[#FAC5AD] shadow-xs text-slate-900'
-                        }`}>
+                          }`}>
                           <div className="flex items-center justify-between">
-                            <span className={`text-[10px] font-mono font-bold uppercase tracking-wider ${
-                              isDark ? 'text-orange-300/80' : 'text-[#A84318]'
-                            }`}>
+                            <span className={`text-[10px] font-mono font-bold uppercase tracking-wider ${isDark ? 'text-orange-300/80' : 'text-[#A84318]'
+                              }`}>
                               TEMPERATURE
                             </span>
                             <span className="material-symbols-outlined text-sm text-orange-500">thermostat</span>
                           </div>
-                          <span className={`font-headline font-black text-2xl block leading-tight ${
-                            isDark ? 'text-orange-300' : 'text-[#9C3810]'
-                          }`}>
+                          <span className={`font-headline font-black text-2xl block leading-tight ${isDark ? 'text-orange-300' : 'text-[#9C3810]'
+                            }`}>
                             {liveWeather ? `${liveWeather.temp}°C` : '31.4°C'}
                           </span>
-                          <span className={`text-[10px] block truncate ${
-                            isDark ? 'text-slate-300' : 'text-slate-600'
-                          }`}>
+                          <span className={`text-[10px] block truncate ${isDark ? 'text-slate-300' : 'text-slate-600'
+                            }`}>
                             {liveWeather ? `${liveWeather.weatherCondition} (${liveWeather.windSpeedKmh} km/h)` : 'Partly Cloudy (14.5 km/h)'}
                           </span>
                         </div>
@@ -2594,9 +2547,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                     </div>
 
                     {/* Bottom Topographic Elevation & Sensor Status Strip */}
-                    <div className={`relative z-10 mt-4 pt-3 border-t flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono ${
-                      isDark ? 'border-white/10 text-zinc-300' : 'border-slate-200/80 text-slate-700'
-                    }`}>
+                    <div className={`relative z-10 mt-4 pt-3 border-t flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono ${isDark ? 'border-white/10 text-zinc-300' : 'border-slate-200/80 text-slate-700'
+                      }`}>
                       <div className="flex items-center gap-2 bg-white/70 dark:bg-black/40 backdrop-blur-sm px-2.5 py-1 rounded-lg border border-inherit">
                         <span className="font-bold">⛰️ PIT ELEVATION:</span>
                         <span>Sump 680mRL • Bench 720mRL • Crest 760mRL</span>
@@ -2677,7 +2629,7 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                     NATIONAL PRIORITY ALIGNMENT
                   </span>
                   <p className={`text-xs font-semibold italic ${textSecondary}`}>
-                    "Contributing to import-substitution for India's steel & battery industry" 
+                    "Contributing to import-substitution for India's steel & battery industry"
                   </p>
                 </div>
 
@@ -2709,9 +2661,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
               )}
 
               {/* SECTION 1: SITE MANAGER EXECUTIVE IDENTITY & STATUTORY RECALIBRATION HEADER */}
-              <div className={`p-6 sm:p-7 rounded-3xl border space-y-5 relative overflow-hidden ${
-                isDark ? 'bg-gradient-to-br from-[#0B1524] via-[#10223A] to-[#173256] border-blue-900/50 text-white' : 'bg-gradient-to-br from-[#002452] via-[#083E7D] to-[#0E5CA8] border-blue-800 text-white shadow-xl'
-              }`}>
+              <div className={`p-6 sm:p-7 rounded-3xl border space-y-5 relative overflow-hidden ${isDark ? 'bg-gradient-to-br from-[#0B1524] via-[#10223A] to-[#173256] border-blue-900/50 text-white' : 'bg-gradient-to-br from-[#002452] via-[#083E7D] to-[#0E5CA8] border-blue-800 text-white shadow-xl'
+                }`}>
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 relative z-10">
                   <div className="space-y-2 max-w-3xl">
                     <div className="flex items-center gap-2.5 flex-wrap">
@@ -2770,9 +2721,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
               {/* SECTION 2: 5 TOP EXECUTIVE HEALTH & RISK METRIC CARDS */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                 {/* Metric 1: Total Active Risk Events */}
-                <div className={`p-4 sm:p-5 rounded-2xl border flex flex-col justify-between space-y-2.5 transition-all duration-300 hover:-translate-y-0.5 ${
-                  isDark ? 'bg-[#2B0E14]/70 border-rose-500/40 shadow-lg text-rose-50' : 'bg-[#FFF1F2] border-rose-300 shadow-md text-slate-900'
-                }`}>
+                <div className={`p-4 sm:p-5 rounded-2xl border flex flex-col justify-between space-y-2.5 transition-all duration-300 hover:-translate-y-0.5 ${isDark ? 'bg-[#2B0E14]/70 border-rose-500/40 shadow-lg text-rose-50' : 'bg-[#FFF1F2] border-rose-300 shadow-md text-slate-900'
+                  }`}>
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-mono font-black uppercase tracking-wider text-rose-600 dark:text-rose-400">
                       NO. OF RISK EVENTS
@@ -2899,9 +2849,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                       placeholder="Filter benches, zones, or equipment..."
                       value={siteStatusSearch}
                       onChange={(e) => setSiteStatusSearch(e.target.value)}
-                      className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all ${
-                        isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                      } focus:outline-none focus:border-blue-500`}
+                      className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all ${isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
+                        } focus:outline-none focus:border-blue-500`}
                     />
                     <button
                       type="button"
@@ -2930,11 +2879,10 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                       return (
                         <div
                           key={bench.id}
-                          className={`p-4 rounded-2xl border transition-all duration-300 flex flex-col justify-between space-y-3.5 relative overflow-hidden ${
-                            isDark
+                          className={`p-4 rounded-2xl border transition-all duration-300 flex flex-col justify-between space-y-3.5 relative overflow-hidden ${isDark
                               ? 'bg-[#151922] border-slate-800 hover:border-slate-700'
                               : 'bg-white border-slate-200 hover:border-slate-300 shadow-xs'
-                          }`}
+                            }`}
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
@@ -2966,9 +2914,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                             {bench.shiftTargetTons > 0 && (
                               <div className="w-full h-2.5 rounded-full overflow-hidden bg-slate-200 dark:bg-slate-700 flex p-0.5">
                                 <div
-                                  className={`h-full rounded-full transition-all duration-500 ${
-                                    outputPct >= 95 ? 'bg-emerald-500' : outputPct >= 80 ? 'bg-amber-500' : 'bg-rose-500'
-                                  }`}
+                                  className={`h-full rounded-full transition-all duration-500 ${outputPct >= 95 ? 'bg-emerald-500' : outputPct >= 80 ? 'bg-amber-500' : 'bg-rose-500'
+                                    }`}
                                   style={{ width: `${outputPct}%` }}
                                 />
                               </div>
@@ -2997,13 +2944,12 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                               <strong className="font-mono text-emerald-500">{bench.dgmsSlopeIndex}%</strong>
                             </div>
 
-                            <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
-                              bench.geotechRisk === 'HIGH'
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${bench.geotechRisk === 'HIGH'
                                 ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
                                 : bench.geotechRisk === 'MEDIUM'
-                                ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                                : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                            }`}>
+                                  ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                                  : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                              }`}>
                               {bench.geotechRisk} RISK
                             </span>
                           </div>
@@ -3040,19 +2986,17 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                   </div>
 
                   {/* Risk Severity Filters */}
-                  <div className={`flex items-center p-1 rounded-xl border flex-wrap gap-1 ${
-                    isDark ? 'bg-[#14171C] border-slate-700' : 'bg-slate-100 border-slate-300'
-                  }`}>
+                  <div className={`flex items-center p-1 rounded-xl border flex-wrap gap-1 ${isDark ? 'bg-[#14171C] border-slate-700' : 'bg-slate-100 border-slate-300'
+                    }`}>
                     {(['ALL', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'STATUTORY'] as const).map((filter) => (
                       <button
                         key={filter}
                         type="button"
                         onClick={() => setSiteRiskFilter(filter)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                          siteRiskFilter === filter
+                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${siteRiskFilter === filter
                             ? 'bg-[#002452] text-white shadow-xs'
                             : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
-                        }`}
+                          }`}
                       >
                         {filter}
                       </button>
@@ -3071,27 +3015,25 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                     .map((risk) => (
                       <div
                         key={risk.id}
-                        className={`p-4 sm:p-5 rounded-2xl border transition-all duration-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 ${
-                          risk.severity === 'CRITICAL'
+                        className={`p-4 sm:p-5 rounded-2xl border transition-all duration-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 ${risk.severity === 'CRITICAL'
                             ? isDark ? 'bg-rose-950/20 border-rose-800/60' : 'bg-rose-50/70 border-rose-200'
                             : risk.severity === 'HIGH'
-                            ? isDark ? 'bg-amber-950/20 border-amber-800/60' : 'bg-amber-50/70 border-amber-200'
-                            : risk.severity === 'MEDIUM'
-                            ? isDark ? 'bg-blue-950/20 border-blue-800/60' : 'bg-blue-50/70 border-blue-200'
-                            : nestedBg
-                        }`}
+                              ? isDark ? 'bg-amber-950/20 border-amber-800/60' : 'bg-amber-50/70 border-amber-200'
+                              : risk.severity === 'MEDIUM'
+                                ? isDark ? 'bg-blue-950/20 border-blue-800/60' : 'bg-blue-50/70 border-blue-200'
+                                : nestedBg
+                          }`}
                       >
                         <div className="space-y-2 max-w-3xl">
                           <div className="flex items-center gap-2.5 flex-wrap">
-                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                              risk.severity === 'CRITICAL'
+                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${risk.severity === 'CRITICAL'
                                 ? 'bg-rose-600 text-white ring-2 ring-rose-400/50'
                                 : risk.severity === 'HIGH'
-                                ? 'bg-amber-500 text-slate-950 font-black'
-                                : risk.severity === 'MEDIUM'
-                                ? 'bg-blue-500 text-white'
-                                : 'bg-emerald-500 text-white'
-                            }`}>
+                                  ? 'bg-amber-500 text-slate-950 font-black'
+                                  : risk.severity === 'MEDIUM'
+                                    ? 'bg-blue-500 text-white'
+                                    : 'bg-emerald-500 text-white'
+                              }`}>
                               {risk.severity} SEVERITY
                             </span>
 
@@ -3099,9 +3041,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                               {risk.code}
                             </span>
 
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
-                              isDark ? 'bg-[#14171C] border-slate-700 text-slate-300' : 'bg-white border-slate-300 text-slate-700'
-                            }`}>
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${isDark ? 'bg-[#14171C] border-slate-700 text-slate-300' : 'bg-white border-slate-300 text-slate-700'
+                              }`}>
                               {risk.benchZone}
                             </span>
                           </div>
@@ -3145,9 +3086,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
               </div>
 
               {/* SECTION 6: GOVERNMENT STATUTORY REPORTS & COMPLIANCE DIRECTIVES */}
-              <div className={`p-6 sm:p-7 rounded-3xl border space-y-5 ${
-                isDark ? 'bg-gradient-to-br from-[#0B1524] to-[#122238] border-blue-900/60' : 'bg-blue-50/60 border-blue-200'
-              }`}>
+              <div className={`p-6 sm:p-7 rounded-3xl border space-y-5 ${isDark ? 'bg-gradient-to-br from-[#0B1524] to-[#122238] border-blue-900/60' : 'bg-blue-50/60 border-blue-200'
+                }`}>
                 <div className="flex items-center justify-between border-b pb-3 border-blue-900/30">
                   <div className="flex items-center gap-2">
                     <span className="material-symbols-outlined text-amber-500 text-xl">policy</span>
@@ -3239,30 +3179,27 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                       <div
                         key={act.id}
                         onClick={() => handleToggleSiteManagerAction(act.id)}
-                        className={`p-5 rounded-2xl border transition-all duration-200 cursor-pointer flex flex-col justify-between space-y-3.5 select-none hover:-translate-y-0.5 hover:shadow-md ${
-                          isCompleted
+                        className={`p-5 rounded-2xl border transition-all duration-200 cursor-pointer flex flex-col justify-between space-y-3.5 select-none hover:-translate-y-0.5 hover:shadow-md ${isCompleted
                             ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-500'
                             : isInProgress
-                            ? 'bg-amber-500/10 border-amber-500/40 text-amber-500'
-                            : nestedBg
-                        }`}
+                              ? 'bg-amber-500/10 border-amber-500/40 text-amber-500'
+                              : nestedBg
+                          }`}
                       >
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
-                            <span className={`text-[10px] font-mono font-black uppercase px-2 py-0.5 rounded ${
-                              act.priority === 'CRITICAL' ? 'bg-rose-500 text-white' : 'bg-amber-500 text-slate-950 font-bold'
-                            }`}>
+                            <span className={`text-[10px] font-mono font-black uppercase px-2 py-0.5 rounded ${act.priority === 'CRITICAL' ? 'bg-rose-500 text-white' : 'bg-amber-500 text-slate-950 font-bold'
+                              }`}>
                               {act.priority} PRIORITY
                             </span>
 
                             <div className="flex items-center gap-1.5">
-                              <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
-                                isCompleted
+                              <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${isCompleted
                                   ? 'bg-emerald-500 text-white'
                                   : isInProgress
-                                  ? 'bg-amber-500 text-slate-950 font-black'
-                                  : 'bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200'
-                              }`}>
+                                    ? 'bg-amber-500 text-slate-950 font-black'
+                                    : 'bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200'
+                                }`}>
                                 {act.status.replace('_', ' ')}
                               </span>
                               <span className="text-xs font-bold">↻</span>
@@ -3332,16 +3269,15 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                       <span className="material-symbols-outlined text-[#0E7C7B] text-2xl">trending_up</span>
                       PRODUCTION & FORECAST
                     </h2>
-                    <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border ${
-                      isDark
+                    <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border ${isDark
                         ? 'bg-[#D97706]/20 border-[#D97706] text-[#D97706]'
                         : 'bg-amber-100 border-amber-300 text-amber-800 shadow-xs'
-                    }`}>
+                      }`}>
                       POTENTIAL FUTURE SOURCE: {mineProfile.potentialSourceZone}
                     </span>
                   </div>
                   <p className={`text-xs font-medium ${textSecondary}`}>
-                    "Production performance and model-based output forecast for {mineProfile.mineName}." 
+                    "Production performance and model-based output forecast for {mineProfile.mineName}."
                   </p>
                 </div>
                 <div className="flex items-center gap-2.5 flex-wrap">
@@ -3369,9 +3305,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                     <span className={`text-[11px] font-black uppercase tracking-wider ${isDark ? textMuted : 'text-emerald-800'}`}>
                       CURRENT OUTPUT
                     </span>
-                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-                      isDark ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-400' : 'bg-emerald-100 border border-emerald-300 text-emerald-700'
-                    }`}>
+                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${isDark ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-400' : 'bg-emerald-100 border border-emerald-300 text-emerald-700'
+                      }`}>
                       <span className="material-symbols-outlined text-base">trending_up</span>
                     </div>
                   </div>
@@ -3393,9 +3328,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                     <span className={`text-[11px] font-black uppercase tracking-wider ${isDark ? textMuted : 'text-blue-800'}`}>
                       PLANNED TARGET
                     </span>
-                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-                      isDark ? 'bg-blue-500/15 border border-blue-500/30 text-blue-400' : 'bg-blue-100 border border-blue-300 text-blue-700'
-                    }`}>
+                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${isDark ? 'bg-blue-500/15 border border-blue-500/30 text-blue-400' : 'bg-blue-100 border border-blue-300 text-blue-700'
+                      }`}>
                       <span className="material-symbols-outlined text-base">flag</span>
                     </div>
                   </div>
@@ -3414,9 +3348,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                     <span className={`text-[11px] font-black uppercase tracking-wider block ${isDark ? 'text-[#0E7C7B]' : 'text-teal-800'}`}>
                       PREDICTED OUTPUT
                     </span>
-                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-                      isDark ? 'bg-[#0E7C7B]/15 border border-[#0E7C7B]/30 text-[#0E7C7B]' : 'bg-teal-100 border border-teal-300 text-teal-700'
-                    }`}>
+                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${isDark ? 'bg-[#0E7C7B]/15 border border-[#0E7C7B]/30 text-[#0E7C7B]' : 'bg-teal-100 border border-teal-300 text-teal-700'
+                      }`}>
                       <span className="material-symbols-outlined text-base">layers</span>
                     </div>
                   </div>
@@ -3435,9 +3368,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                     <span className={`text-[11px] font-black uppercase tracking-wider block ${isDark ? 'text-[#D97706]' : 'text-amber-900'}`}>
                       PROJECTED GAP
                     </span>
-                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-                      isDark ? 'bg-amber-500/15 border border-amber-500/30 text-[#D97706]' : 'bg-amber-100 border border-amber-300 text-amber-800'
-                    }`}>
+                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${isDark ? 'bg-amber-500/15 border border-amber-500/30 text-[#D97706]' : 'bg-amber-100 border border-amber-300 text-amber-800'
+                      }`}>
                       <span className="material-symbols-outlined text-base">notifications</span>
                     </div>
                   </div>
@@ -3446,14 +3378,12 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                       {mineProfile.projectedGapTons.toLocaleString()} t
                     </span>
                     <div className="flex items-center gap-1.5 mt-1.5">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold border ${
-                        isDark ? 'bg-red-500/20 text-red-400 border-red-500/30' : 'bg-rose-100 text-rose-800 border-rose-300'
-                      }`}>
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold border ${isDark ? 'bg-red-500/20 text-red-400 border-red-500/30' : 'bg-rose-100 text-rose-800 border-rose-300'
+                        }`}>
                         1 High Risk
                       </span>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold border ${
-                        isDark ? 'bg-amber-500/20 text-amber-400 border-amber-500/30' : 'bg-amber-100 text-amber-800 border-amber-300'
-                      }`}>
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold border ${isDark ? 'bg-amber-500/20 text-amber-400 border-amber-500/30' : 'bg-amber-100 text-amber-800 border-amber-300'
+                        }`}>
                         {mineProfile.gapPct}% deficit
                       </span>
                     </div>
@@ -3486,11 +3416,10 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
               </div>
 
               {/* SHORTFALL WARNING BANNER */}
-              <div className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-                isDark
+              <div className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${isDark
                   ? 'bg-[#D97706]/15 border-[#D97706]/50'
                   : 'bg-gradient-to-r from-amber-500/15 via-amber-50 to-amber-500/10 border-amber-300 shadow-sm'
-              }`}>
+                }`}>
                 <div className="flex items-center gap-3">
                   <span className={`material-symbols-outlined text-2xl ${isDark ? 'text-[#D97706]' : 'text-amber-700'}`}>warning</span>
                   <div>
@@ -3506,11 +3435,10 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
 
                 <button
                   onClick={() => setActiveTab('shortfall-diagnosis')}
-                  className={`px-4 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer shrink-0 shadow-md border ${
-                    isDark
+                  className={`px-4 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer shrink-0 shadow-md border ${isDark
                       ? 'bg-[#D97706] hover:bg-[#B45309] text-white border-[#D97706]'
                       : 'bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 border-amber-400 shadow-amber-500/20'
-                  }`}
+                    }`}
                 >
                   View Shortfall Diagnosis →
                 </button>
@@ -3539,9 +3467,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                   ) : (
                     <div
                       data-testid="shap-restricted-state"
-                      className={`p-6 rounded-xl border border-dashed flex flex-col items-center justify-center text-center gap-2 min-h-[220px] ${
-                        isDark ? 'bg-[#14171C] border-amber-500/30 text-slate-300' : 'bg-amber-50/60 border-amber-300 text-slate-700'
-                      }`}
+                      className={`p-6 rounded-xl border border-dashed flex flex-col items-center justify-center text-center gap-2 min-h-[220px] ${isDark ? 'bg-[#14171C] border-amber-500/30 text-slate-300' : 'bg-amber-50/60 border-amber-300 text-slate-700'
+                        }`}
                     >
                       <span className="material-symbols-outlined text-amber-500 text-3xl">lock</span>
                       <span className={`font-headline font-black text-xs uppercase tracking-wider ${textPrimary}`}>
@@ -3623,7 +3550,7 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
           {/* ========================================================================= */}
           {activeTab === 'what-if' && (
             <Suspense fallback={<div className="h-[420px] animate-pulse rounded-2xl bg-slate-700/20" />}>
-              <WhatIfSimulator 
+              <WhatIfSimulator
                 mineId={selectedMineId}
                 mineName={mineProfile.mineName}
                 miningMethod={(mineProfile?.type || 'opencast').toLowerCase().includes('open') ? 'opencast' : 'underground'}
@@ -3678,22 +3605,20 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                   <div className="flex items-center p-1 rounded-xl bg-black/25 border border-white/20">
                     <button
                       onClick={() => setShortfallMode('BASELINE')}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                        shortfallMode === 'BASELINE'
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${shortfallMode === 'BASELINE'
                           ? 'bg-white text-[#002452] shadow-xs'
                           : 'text-white/80 hover:text-white'
-                      }`}
+                        }`}
                     >
                       <span className="material-symbols-outlined text-sm">troubleshoot</span>
                       <span>Live Baseline Diagnosis</span>
                     </button>
                     <button
                       onClick={() => setShortfallMode('SHIFT_LOG')}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                        shortfallMode === 'SHIFT_LOG'
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${shortfallMode === 'SHIFT_LOG'
                           ? 'bg-white text-[#002452] shadow-xs'
                           : 'text-white/80 hover:text-white'
-                      }`}
+                        }`}
                     >
                       <span className="material-symbols-outlined text-sm">edit_note</span>
                       <span>Shift Audit Console</span>
@@ -3733,17 +3658,15 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                       <div className={`flex items-center p-1 rounded-lg border ${nestedBg}`}>
                         <button
                           onClick={() => setDiagnosisViewMode('SUMMARY')}
-                          className={`px-3 py-1.5 rounded text-xs font-bold transition-all cursor-pointer ${
-                            diagnosisViewMode === 'SUMMARY' ? 'bg-[#002452] text-white shadow-xs' : textMuted
-                          }`}
+                          className={`px-3 py-1.5 rounded text-xs font-bold transition-all cursor-pointer ${diagnosisViewMode === 'SUMMARY' ? 'bg-[#002452] text-white shadow-xs' : textMuted
+                            }`}
                         >
                           Summary
                         </button>
                         <button
                           onClick={() => setDiagnosisViewMode('CAUSE_ANALYSIS')}
-                          className={`px-3 py-1.5 rounded text-xs font-bold transition-all cursor-pointer ${
-                            diagnosisViewMode === 'CAUSE_ANALYSIS' ? 'bg-[#002452] text-white shadow-xs' : textMuted
-                          }`}
+                          className={`px-3 py-1.5 rounded text-xs font-bold transition-all cursor-pointer ${diagnosisViewMode === 'CAUSE_ANALYSIS' ? 'bg-[#002452] text-white shadow-xs' : textMuted
+                            }`}
                         >
                           Cause Analysis
                         </button>
@@ -3754,9 +3677,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                   {/* RISK SUMMARY & GAP VISUAL */}
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
                     {/* Evaluated State Profile Tile */}
-                    <div className={`lg:col-span-5 p-6 rounded-xl border flex flex-col justify-between space-y-4 ${
-                      isDark ? 'bg-[#20242D] border-[#B03A2E]/50' : 'bg-white border-[#B03A2E]/40 shadow-sm'
-                    }`}>
+                    <div className={`lg:col-span-5 p-6 rounded-xl border flex flex-col justify-between space-y-4 ${isDark ? 'bg-[#20242D] border-[#B03A2E]/50' : 'bg-white border-[#B03A2E]/40 shadow-sm'
+                      }`}>
                       <div className="space-y-4">
                         <div className={`flex items-center justify-between border-b pb-3 ${borderDivider}`}>
                           <span className={`text-xs font-headline font-black uppercase tracking-wider ${textMuted}`}>
@@ -3883,9 +3805,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                     {userRole !== 'admin' ? (
                       <div
                         data-testid="shortfall-shap-restricted"
-                        className={`p-6 rounded-xl border border-dashed flex flex-col items-center justify-center text-center gap-2 ${
-                          isDark ? 'bg-[#14171C] border-amber-500/30 text-slate-300' : 'bg-amber-50/60 border-amber-300 text-slate-700'
-                        }`}
+                        className={`p-6 rounded-xl border border-dashed flex flex-col items-center justify-center text-center gap-2 ${isDark ? 'bg-[#14171C] border-amber-500/30 text-slate-300' : 'bg-amber-50/60 border-amber-300 text-slate-700'
+                          }`}
                       >
                         <span className="material-symbols-outlined text-amber-500 text-3xl">lock</span>
                         <span className={`font-headline font-black text-xs uppercase tracking-wider ${textPrimary}`}>
@@ -3993,9 +3914,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                   </div>
 
                   {/* Bridge Callout Card to Shift Log */}
-                  <div className={`p-5 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-4 ${
-                    isDark ? 'bg-blue-950/20 border-blue-900/60' : 'bg-blue-50/80 border-blue-200'
-                  }`}>
+                  <div className={`p-5 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-4 ${isDark ? 'bg-blue-950/20 border-blue-900/60' : 'bg-blue-50/80 border-blue-200'
+                    }`}>
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-xl bg-[#002452] text-white flex items-center justify-center shrink-0">
                         <span className="material-symbols-outlined text-xl">edit_note</span>
@@ -4029,9 +3949,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
               {shortfallMode === 'SHIFT_LOG' && (
                 <div className="space-y-7 animate-in fade-in duration-200">
                   {/* Google Form Style Stepper & Progress Navigation */}
-                  <div className={`p-4 rounded-2xl border space-y-3 ${
-                    isDark ? 'bg-[#151922] border-slate-800' : 'bg-white border-slate-200 shadow-xs'
-                  }`}>
+                  <div className={`p-4 rounded-2xl border space-y-3 ${isDark ? 'bg-[#151922] border-slate-800' : 'bg-white border-slate-200 shadow-xs'
+                    }`}>
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                       <div>
                         <div className="flex items-center gap-2">
@@ -4053,9 +3972,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                         {hasRunDiagnosis && (
                           <button
                             onClick={() => setIsFormCollapsed(!isFormCollapsed)}
-                            className={`px-3 py-1 rounded-lg border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                              isDark ? 'bg-[#14171C] border-slate-700 text-slate-200' : 'bg-white border-slate-300 text-slate-700'
-                            }`}
+                            className={`px-3 py-1 rounded-lg border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${isDark ? 'bg-[#14171C] border-slate-700 text-slate-200' : 'bg-white border-slate-300 text-slate-700'
+                              }`}
                           >
                             <span className="material-symbols-outlined text-sm">
                               {isFormCollapsed ? 'edit_note' : 'unfold_less'}
@@ -4065,9 +3983,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                         )}
                         <button
                           onClick={shiftSection === 'PRODUCTION' ? handleLoadDefaults : handleLoadBlastingDefaults}
-                          className={`px-3 py-1 rounded-lg border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                            isDark ? 'bg-[#14171C] border-slate-700 text-cyan-400' : 'bg-white border-slate-300 text-teal-700'
-                          }`}
+                          className={`px-3 py-1 rounded-lg border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${isDark ? 'bg-[#14171C] border-slate-700 text-cyan-400' : 'bg-white border-slate-300 text-teal-700'
+                            }`}
                           title="Load standard shift telemetry"
                         >
                           <span className="material-symbols-outlined text-sm">sync</span>
@@ -4081,18 +3998,16 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                       <button
                         type="button"
                         onClick={() => setShiftSection('PRODUCTION')}
-                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${
-                          shiftSection === 'PRODUCTION'
+                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${shiftSection === 'PRODUCTION'
                             ? 'bg-[#002452] text-white border-[#00387A] shadow-md ring-2 ring-[#002452]/40'
                             : isDark
-                            ? 'bg-[#14171C] border-slate-800 text-slate-300 hover:border-slate-700'
-                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                        }`}
+                              ? 'bg-[#14171C] border-slate-800 text-slate-300 hover:border-slate-700'
+                              : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                          }`}
                       >
                         <div className="flex items-center gap-2.5">
-                          <div className={`w-7 h-7 rounded-lg flex items-center justify-center font-black text-xs ${
-                            shiftSection === 'PRODUCTION' ? 'bg-white/20 text-white' : 'bg-blue-500/20 text-blue-500'
-                          }`}>
+                          <div className={`w-7 h-7 rounded-lg flex items-center justify-center font-black text-xs ${shiftSection === 'PRODUCTION' ? 'bg-white/20 text-white' : 'bg-blue-500/20 text-blue-500'
+                            }`}>
                             1
                           </div>
                           <div>
@@ -4110,18 +4025,16 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                       <button
                         type="button"
                         onClick={() => setShiftSection('BLASTING')}
-                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${
-                          shiftSection === 'BLASTING'
+                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${shiftSection === 'BLASTING'
                             ? 'bg-[#002452] text-white border-[#00387A] shadow-md ring-2 ring-[#002452]/40'
                             : isDark
-                            ? 'bg-[#14171C] border-slate-800 text-slate-300 hover:border-slate-700'
-                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                        }`}
+                              ? 'bg-[#14171C] border-slate-800 text-slate-300 hover:border-slate-700'
+                              : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                          }`}
                       >
                         <div className="flex items-center gap-2.5">
-                          <div className={`w-7 h-7 rounded-lg flex items-center justify-center font-black text-xs ${
-                            shiftSection === 'BLASTING' ? 'bg-white/20 text-white' : 'bg-amber-500/20 text-amber-500'
-                          }`}>
+                          <div className={`w-7 h-7 rounded-lg flex items-center justify-center font-black text-xs ${shiftSection === 'BLASTING' ? 'bg-white/20 text-white' : 'bg-amber-500/20 text-amber-500'
+                            }`}>
                             2
                           </div>
                           <div>
@@ -4156,9 +4069,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                   {/* SECTION 1: SHIFT EXTRACTION & FLEET AVAILABILITY */}
                   {/* ================================================================= */}
                   {shiftSection === 'PRODUCTION' && (!hasRunDiagnosis || !isFormCollapsed) && (
-                    <div className={`p-6 sm:p-7 rounded-2xl border-2 space-y-7 transition-all ${
-                      isDark ? 'bg-[#151922] border-[#00387A]' : 'bg-white border-[#002452]/90 shadow-sm'
-                    }`}>
+                    <div className={`p-6 sm:p-7 rounded-2xl border-2 space-y-7 transition-all ${isDark ? 'bg-[#151922] border-[#00387A]' : 'bg-white border-[#002452]/90 shadow-sm'
+                      }`}>
                       {/* Row 1: 4 Modern Shift Metadata Tiles */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         {/* Tile 1: Selected Mine / Site (Locked) */}
@@ -4193,9 +4105,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                               type="date"
                               value={shiftDate}
                               onChange={(e) => setShiftDate(e.target.value)}
-                              className={`w-full p-1.5 rounded-lg border text-xs font-bold transition-all ${
-                                isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                              } focus:outline-none focus:border-[#002452] dark:focus:border-blue-400`}
+                              className={`w-full p-1.5 rounded-lg border text-xs font-bold transition-all ${isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
+                                } focus:outline-none focus:border-[#002452] dark:focus:border-blue-400`}
                             />
                           </div>
                         </div>
@@ -4212,9 +4123,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                             <select
                               value={shiftType}
                               onChange={(e) => setShiftType(e.target.value as any)}
-                              className={`w-full p-1.5 rounded-lg border text-xs font-bold transition-all ${
-                                isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                              } focus:outline-none focus:border-[#002452] dark:focus:border-blue-400`}
+                              className={`w-full p-1.5 rounded-lg border text-xs font-bold transition-all ${isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
+                                } focus:outline-none focus:border-[#002452] dark:focus:border-blue-400`}
                             >
                               <option value="SHIFT_A">Shift A (06:00 - 14:00)</option>
                               <option value="SHIFT_B">Shift B (14:00 - 22:00)</option>
@@ -4225,9 +4135,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                         </div>
 
                         {/* Tile 4: Model Target Baseline */}
-                        <div className={`p-4 rounded-xl border flex items-center gap-3.5 transition-all ${
-                          isDark ? 'bg-blue-950/30 border-blue-800/60' : 'bg-blue-50/70 border-blue-200'
-                        }`}>
+                        <div className={`p-4 rounded-xl border flex items-center gap-3.5 transition-all ${isDark ? 'bg-blue-950/30 border-blue-800/60' : 'bg-blue-50/70 border-blue-200'
+                          }`}>
                           <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-amber-600 text-white flex items-center justify-center shadow-xs shrink-0">
                             <span className="material-symbols-outlined text-xl">flag</span>
                           </div>
@@ -4260,11 +4169,10 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                               const delta = actualOutputInput - target;
                               const pct = target > 0 ? ((delta / target) * 100).toFixed(1) : '0.0';
                               return (
-                                <span className={`px-2.5 py-0.5 rounded-full text-xs font-mono font-black border flex items-center gap-1 ${
-                                  delta < 0
+                                <span className={`px-2.5 py-0.5 rounded-full text-xs font-mono font-black border flex items-center gap-1 ${delta < 0
                                     ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/60'
                                     : 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60'
-                                }`}>
+                                  }`}>
                                   <span>{delta < 0 ? '▼' : '▲'}</span>
                                   <span>{delta >= 0 ? `+${delta} t` : `${delta} t`} ({pct}%)</span>
                                 </span>
@@ -4280,9 +4188,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                               step="50"
                               value={actualOutputInput}
                               onChange={(e) => setActualOutputInput(Number(e.target.value))}
-                              className={`w-full p-3 pr-12 rounded-xl border text-lg font-black transition-all ${
-                                isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                              } focus:outline-none focus:border-[#002452] dark:focus:border-blue-400`}
+                              className={`w-full p-3 pr-12 rounded-xl border text-lg font-black transition-all ${isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
+                                } focus:outline-none focus:border-[#002452] dark:focus:border-blue-400`}
                             />
                             <span className={`absolute right-4 top-3.5 text-xs font-mono font-bold ${textMuted}`}>Tonnes</span>
                           </div>
@@ -4348,9 +4255,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                                     step="0.1"
                                     value={operatingHoursInput}
                                     onChange={(e) => setOperatingHoursInput(Number(e.target.value))}
-                                    className={`w-full p-2.5 pr-10 rounded-xl border text-sm font-black transition-all ${
-                                      isDark ? 'bg-[#14171C] border-slate-700 text-emerald-400' : 'bg-white border-slate-300 text-emerald-700'
-                                    } focus:outline-none focus:border-emerald-500`}
+                                    className={`w-full p-2.5 pr-10 rounded-xl border text-sm font-black transition-all ${isDark ? 'bg-[#14171C] border-slate-700 text-emerald-400' : 'bg-white border-slate-300 text-emerald-700'
+                                      } focus:outline-none focus:border-emerald-500`}
                                   />
                                   <span className={`absolute right-3 top-2.5 text-xs font-mono font-bold ${textMuted}`}>hrs</span>
                                 </div>
@@ -4366,9 +4272,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                                     step="0.1"
                                     value={downtimeHoursInput}
                                     onChange={(e) => setDowntimeHoursInput(Number(e.target.value))}
-                                    className={`w-full p-2.5 pr-10 rounded-xl border text-sm font-black transition-all ${
-                                      isDark ? 'bg-[#14171C] border-slate-700 text-rose-400' : 'bg-white border-slate-300 text-rose-700'
-                                    } focus:outline-none focus:border-rose-500`}
+                                    className={`w-full p-2.5 pr-10 rounded-xl border text-sm font-black transition-all ${isDark ? 'bg-[#14171C] border-slate-700 text-rose-400' : 'bg-white border-slate-300 text-rose-700'
+                                      } focus:outline-none focus:border-rose-500`}
                                   />
                                   <span className={`absolute right-3 top-2.5 text-xs font-mono font-bold ${textMuted}`}>hrs</span>
                                 </div>
@@ -4487,11 +4392,10 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                               <div
                                 key={item.key}
                                 onClick={() => handleToggleReason(item.key)}
-                                className={`p-4 rounded-2xl border transition-all duration-200 cursor-pointer flex flex-col justify-between group hover:-translate-y-0.5 hover:shadow-md select-none ${
-                                  isSelected
+                                className={`p-4 rounded-2xl border transition-all duration-200 cursor-pointer flex flex-col justify-between group hover:-translate-y-0.5 hover:shadow-md select-none ${isSelected
                                     ? 'bg-blue-50/70 dark:bg-[#1E2638] border-[#002452] dark:border-blue-500 shadow-xs ring-1 ring-[#002452] dark:ring-blue-500'
                                     : 'bg-white dark:bg-[#14171C] border-slate-200 dark:border-slate-800 hover:border-slate-300 opacity-80 hover:opacity-100'
-                                }`}
+                                  }`}
                               >
                                 <div>
                                   <div className="flex items-start justify-between mb-3">
@@ -4509,26 +4413,23 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                                         {item.category}
                                       </span>
                                       <div
-                                        className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
-                                          isSelected
+                                        className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold transition-all ${isSelected
                                             ? 'bg-[#002452] dark:bg-blue-500 text-white'
                                             : 'border border-slate-400 text-transparent'
-                                        }`}
+                                          }`}
                                       >
                                         ✓
                                       </div>
                                     </div>
                                   </div>
 
-                                  <h4 className={`text-xs sm:text-sm font-bold leading-snug mb-1 ${
-                                    isSelected ? 'text-[#002452] dark:text-blue-300 font-extrabold' : textPrimary
-                                  }`}>
+                                  <h4 className={`text-xs sm:text-sm font-bold leading-snug mb-1 ${isSelected ? 'text-[#002452] dark:text-blue-300 font-extrabold' : textPrimary
+                                    }`}>
                                     {item.label}
                                   </h4>
 
-                                  <p className={`text-[11px] leading-relaxed line-clamp-2 ${
-                                    isDark ? 'text-slate-400' : 'text-slate-600 font-normal'
-                                  }`}>
+                                  <p className={`text-[11px] leading-relaxed line-clamp-2 ${isDark ? 'text-slate-400' : 'text-slate-600 font-normal'
+                                    }`}>
                                     {item.desc}
                                   </p>
                                 </div>
@@ -4563,11 +4464,10 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                               onClick={() => {
                                 setManagerRemarks((prev) => (prev ? `${prev} | ${tag}` : tag));
                               }}
-                              className={`px-2.5 py-1 rounded-lg border text-[10px] font-bold transition-all cursor-pointer ${
-                                isDark
+                              className={`px-2.5 py-1 rounded-lg border text-[10px] font-bold transition-all cursor-pointer ${isDark
                                   ? 'bg-[#14171C] border-slate-700 text-slate-300 hover:border-slate-500 hover:text-white'
                                   : 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
-                              }`}
+                                }`}
                             >
                               + {tag}
                             </button>
@@ -4579,9 +4479,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                           value={managerRemarks}
                           onChange={(e) => setManagerRemarks(e.target.value)}
                           placeholder="Specify affected pit bench, excavator serial number, or statutory clearance details..."
-                          className={`w-full p-3 rounded-xl border text-xs font-medium transition-all ${
-                            isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                          } focus:outline-none focus:border-[#002452] dark:focus:border-blue-400`}
+                          className={`w-full p-3 rounded-xl border text-xs font-medium transition-all ${isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
+                            } focus:outline-none focus:border-[#002452] dark:focus:border-blue-400`}
                         />
                       </div>
 
@@ -4598,9 +4497,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                           <button
                             type="button"
                             onClick={handleLoadDefaults}
-                            className={`px-4 py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
-                              isDark ? 'bg-[#14171C] border-slate-700 text-slate-300 hover:text-white' : 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
-                            }`}
+                            className={`px-4 py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${isDark ? 'bg-[#14171C] border-slate-700 text-slate-300 hover:text-white' : 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
+                              }`}
                           >
                             Reset Section 1
                           </button>
@@ -4622,9 +4520,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                   {/* SECTION 2: BLASTING OPERATIONS & DELAY ROOT CAUSE ANALYTICS */}
                   {/* ================================================================= */}
                   {shiftSection === 'BLASTING' && (!hasRunDiagnosis || !isFormCollapsed) && (
-                    <div className={`p-6 sm:p-7 rounded-2xl border-2 space-y-7 transition-all ${
-                      isDark ? 'bg-[#151922] border-[#00387A]' : 'bg-white border-[#002452]/90 shadow-sm'
-                    }`}>
+                    <div className={`p-6 sm:p-7 rounded-2xl border-2 space-y-7 transition-all ${isDark ? 'bg-[#151922] border-[#00387A]' : 'bg-white border-[#002452]/90 shadow-sm'
+                      }`}>
                       {/* Part A: Blast Plan Timeline & Technical Telemetry */}
                       <div className="space-y-4">
                         <div className={`flex items-center justify-between border-b pb-2.5 ${borderDivider}`}>
@@ -4654,9 +4551,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                                 type="text"
                                 value={blastId}
                                 onChange={(e) => setBlastId(e.target.value)}
-                                className={`w-full p-1.5 rounded-lg border text-xs font-bold transition-all ${
-                                  isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                                }`}
+                                className={`w-full p-1.5 rounded-lg border text-xs font-bold transition-all ${isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
+                                  }`}
                               />
                             </div>
                           </div>
@@ -4674,9 +4570,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                                 type="text"
                                 value={blastBenchZone}
                                 onChange={(e) => setBlastBenchZone(e.target.value)}
-                                className={`w-full p-1.5 rounded-lg border text-xs font-bold transition-all ${
-                                  isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                                }`}
+                                className={`w-full p-1.5 rounded-lg border text-xs font-bold transition-all ${isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
+                                  }`}
                               />
                             </div>
                           </div>
@@ -4694,19 +4589,17 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                                 type="time"
                                 value={plannedBlastTime}
                                 onChange={(e) => setPlannedBlastTime(e.target.value)}
-                                className={`w-full p-1.5 rounded-lg border text-xs font-bold transition-all ${
-                                  isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                                }`}
+                                className={`w-full p-1.5 rounded-lg border text-xs font-bold transition-all ${isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
+                                  }`}
                               />
                             </div>
                           </div>
 
                           {/* Card 4: Actual Detonation Time */}
-                          <div className={`p-4 rounded-xl border flex items-center gap-3.5 ${
-                            blastDelayHours > 0
+                          <div className={`p-4 rounded-xl border flex items-center gap-3.5 ${blastDelayHours > 0
                               ? isDark ? 'bg-amber-950/25 border-amber-800/60' : 'bg-amber-50 border-amber-200'
                               : nestedBg
-                          }`}>
+                            }`}>
                             <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-rose-500 to-red-700 text-white flex items-center justify-center shadow-xs shrink-0">
                               <span className="material-symbols-outlined text-xl">electric_bolt</span>
                             </div>
@@ -4723,9 +4616,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                                 type="time"
                                 value={actualDetonationTime}
                                 onChange={(e) => setActualDetonationTime(e.target.value)}
-                                className={`w-full p-1.5 rounded-lg border text-xs font-bold transition-all ${
-                                  isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                                }`}
+                                className={`w-full p-1.5 rounded-lg border text-xs font-bold transition-all ${isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
+                                  }`}
                               />
                             </div>
                           </div>
@@ -4742,9 +4634,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                                 max="200"
                                 value={plannedHoles}
                                 onChange={(e) => setPlannedHoles(Number(e.target.value))}
-                                className={`w-14 p-1 rounded text-center font-headline font-black text-base border ${
-                                  isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                                }`}
+                                className={`w-14 p-1 rounded text-center font-headline font-black text-base border ${isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
+                                  }`}
                               />
                               <span className="text-slate-400 font-black">/</span>
                               <input
@@ -4753,9 +4644,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                                 max="200"
                                 value={chargedHoles}
                                 onChange={(e) => setChargedHoles(Number(e.target.value))}
-                                className={`w-14 p-1 rounded text-center font-headline font-black text-base border ${
-                                  isDark ? 'bg-[#14171C] border-slate-700 text-emerald-400' : 'bg-white border-slate-300 text-emerald-700'
-                                }`}
+                                className={`w-14 p-1 rounded text-center font-headline font-black text-base border ${isDark ? 'bg-[#14171C] border-slate-700 text-emerald-400' : 'bg-white border-slate-300 text-emerald-700'
+                                  }`}
                               />
                             </div>
                             <span className={`text-[9px] font-mono block mt-1 ${textMuted}`}>100% Pattern Charged</span>
@@ -4770,9 +4660,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                               step="100"
                               value={explosiveMassKg}
                               onChange={(e) => setExplosiveMassKg(Number(e.target.value))}
-                              className={`w-full p-1 rounded text-center font-headline font-black text-base border mt-1 ${
-                                isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                              }`}
+                              className={`w-full p-1 rounded text-center font-headline font-black text-base border mt-1 ${isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
+                                }`}
                             />
                             <span className={`text-[9px] font-mono block mt-1 ${textMuted}`}>ANFO / Emulsion Blend</span>
                           </div>
@@ -4786,9 +4675,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                               step="250"
                               value={predictedYieldTons}
                               onChange={(e) => setPredictedYieldTons(Number(e.target.value))}
-                              className={`w-full p-1 rounded text-center font-headline font-black text-base border mt-1 ${
-                                isDark ? 'bg-[#14171C] border-slate-700 text-emerald-400' : 'bg-white border-slate-300 text-emerald-700'
-                              }`}
+                              className={`w-full p-1 rounded text-center font-headline font-black text-base border mt-1 ${isDark ? 'bg-[#14171C] border-slate-700 text-emerald-400' : 'bg-white border-slate-300 text-emerald-700'
+                                }`}
                             />
                             <span className={`text-[9px] font-mono block mt-1 ${textMuted}`}>Fragmented Ore Muckpile</span>
                           </div>
@@ -4802,9 +4690,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                               step="0.01"
                               value={powderFactor}
                               onChange={(e) => setPowderFactor(Number(e.target.value))}
-                              className={`w-full p-1 rounded text-center font-headline font-black text-base border mt-1 ${
-                                isDark ? 'bg-[#14171C] border-slate-700 text-amber-400' : 'bg-white border-slate-300 text-amber-700'
-                              }`}
+                              className={`w-full p-1 rounded text-center font-headline font-black text-base border mt-1 ${isDark ? 'bg-[#14171C] border-slate-700 text-amber-400' : 'bg-white border-slate-300 text-amber-700'
+                                }`}
                             />
                             <span className={`text-[9px] font-mono block mt-1 ${textMuted}`}>Optimal Fragmentation Index</span>
                           </div>
@@ -4827,20 +4714,18 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                               <div
                                 key={m.id}
                                 onClick={() => handleToggleMilestone(m.id)}
-                                className={`p-2.5 rounded-lg border text-center space-y-1 transition-all cursor-pointer select-none hover:-translate-y-0.5 hover:shadow-xs ${
-                                  m.status === 'DELAYED'
+                                className={`p-2.5 rounded-lg border text-center space-y-1 transition-all cursor-pointer select-none hover:-translate-y-0.5 hover:shadow-xs ${m.status === 'DELAYED'
                                     ? 'bg-rose-500/10 border-rose-500/40 text-rose-500'
                                     : 'bg-emerald-500/10 border-emerald-500/40 text-emerald-500'
-                                }`}
+                                  }`}
                                 title="Click to toggle between COMPLETED and DELAYED"
                               >
                                 <span className="font-mono text-xs font-black block">{m.time}</span>
                                 <span className={`text-[10px] font-bold block leading-tight ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
                                   {m.name}
                                 </span>
-                                <span className={`text-[9px] font-bold uppercase px-1.5 py-0.2 rounded block ${
-                                  m.status === 'DELAYED' ? 'bg-rose-500 text-white' : 'bg-emerald-500 text-white'
-                                }`}>
+                                <span className={`text-[9px] font-bold uppercase px-1.5 py-0.2 rounded block ${m.status === 'DELAYED' ? 'bg-rose-500 text-white' : 'bg-emerald-500 text-white'
+                                  }`}>
                                   {m.status}
                                 </span>
                               </div>
@@ -4883,9 +4768,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                                 step="0.25"
                                 value={blastDelayHours}
                                 onChange={(e) => setBlastDelayHours(Number(e.target.value))}
-                                className={`w-32 p-2 pr-10 rounded-xl border text-sm font-black transition-all ${
-                                  isDark ? 'bg-[#14171C] border-slate-700 text-rose-400' : 'bg-white border-slate-300 text-rose-700'
-                                } focus:outline-none focus:border-rose-500`}
+                                className={`w-32 p-2 pr-10 rounded-xl border text-sm font-black transition-all ${isDark ? 'bg-[#14171C] border-slate-700 text-rose-400' : 'bg-white border-slate-300 text-rose-700'
+                                  } focus:outline-none focus:border-rose-500`}
                               />
                               <span className={`absolute right-3 top-2 text-xs font-mono font-bold ${textMuted}`}>hrs</span>
                             </div>
@@ -4988,11 +4872,10 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                               <div
                                 key={item.key}
                                 onClick={() => handleToggleBlastingReason(item.key)}
-                                className={`p-4 rounded-2xl border transition-all duration-200 cursor-pointer flex flex-col justify-between group hover:-translate-y-0.5 hover:shadow-md select-none ${
-                                  isSelected
+                                className={`p-4 rounded-2xl border transition-all duration-200 cursor-pointer flex flex-col justify-between group hover:-translate-y-0.5 hover:shadow-md select-none ${isSelected
                                     ? 'bg-amber-50/70 dark:bg-[#2A2418] border-amber-500 shadow-xs ring-1 ring-amber-500'
                                     : 'bg-white dark:bg-[#14171C] border-slate-200 dark:border-slate-800 hover:border-slate-300 opacity-80 hover:opacity-100'
-                                }`}
+                                  }`}
                               >
                                 <div>
                                   <div className="flex items-start justify-between mb-3">
@@ -5010,26 +4893,23 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                                         {item.category}
                                       </span>
                                       <div
-                                        className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
-                                          isSelected
+                                        className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold transition-all ${isSelected
                                             ? 'bg-amber-500 text-white'
                                             : 'border border-slate-400 text-transparent'
-                                        }`}
+                                          }`}
                                       >
                                         ✓
                                       </div>
                                     </div>
                                   </div>
 
-                                  <h4 className={`text-xs sm:text-sm font-bold leading-snug mb-1 ${
-                                    isSelected ? 'text-amber-800 dark:text-amber-300 font-extrabold' : textPrimary
-                                  }`}>
+                                  <h4 className={`text-xs sm:text-sm font-bold leading-snug mb-1 ${isSelected ? 'text-amber-800 dark:text-amber-300 font-extrabold' : textPrimary
+                                    }`}>
                                     {item.label}
                                   </h4>
 
-                                  <p className={`text-[11px] leading-relaxed line-clamp-2 ${
-                                    isDark ? 'text-slate-400' : 'text-slate-600 font-normal'
-                                  }`}>
+                                  <p className={`text-[11px] leading-relaxed line-clamp-2 ${isDark ? 'text-slate-400' : 'text-slate-600 font-normal'
+                                    }`}>
                                     {item.desc}
                                   </p>
                                 </div>
@@ -5063,11 +4943,10 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                                 onClick={() => {
                                   setBlastingRemarks((prev) => (prev ? `${prev} | ${tag}` : tag));
                                 }}
-                                className={`px-2.5 py-1 rounded-lg border text-[10px] font-bold transition-all cursor-pointer ${
-                                  isDark
+                                className={`px-2.5 py-1 rounded-lg border text-[10px] font-bold transition-all cursor-pointer ${isDark
                                     ? 'bg-[#14171C] border-slate-700 text-slate-300 hover:border-slate-500 hover:text-white'
                                     : 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
-                                }`}
+                                  }`}
                               >
                                 + {tag}
                               </button>
@@ -5079,9 +4958,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                             value={blastingRemarks}
                             onChange={(e) => setBlastingRemarks(e.target.value)}
                             placeholder="Detail statutory clearance time, water pump blowouts, or detonation continuity testing..."
-                            className={`w-full p-3 rounded-xl border text-xs font-medium transition-all ${
-                              isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                            } focus:outline-none focus:border-[#002452] dark:focus:border-blue-400`}
+                            className={`w-full p-3 rounded-xl border text-xs font-medium transition-all ${isDark ? 'bg-[#14171C] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
+                              } focus:outline-none focus:border-[#002452] dark:focus:border-blue-400`}
                           />
                         </div>
                       </div>
@@ -5101,9 +4979,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                         <button
                           type="button"
                           onClick={() => setShiftSection('PRODUCTION')}
-                          className={`w-full sm:w-auto px-4 py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                            isDark ? 'bg-[#14171C] border-slate-700 text-slate-300 hover:text-white' : 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
-                          }`}
+                          className={`w-full sm:w-auto px-4 py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${isDark ? 'bg-[#14171C] border-slate-700 text-slate-300 hover:text-white' : 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
+                            }`}
                         >
                           <span className="material-symbols-outlined text-base">arrow_back</span>
                           <span>Back to Section 1: Production Entry</span>
@@ -5113,9 +4990,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                           <button
                             type="button"
                             onClick={handleLoadBlastingDefaults}
-                            className={`px-4 py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
-                              isDark ? 'bg-[#14171C] border-slate-700 text-slate-300 hover:text-white' : 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
-                            }`}
+                            className={`px-4 py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${isDark ? 'bg-[#14171C] border-slate-700 text-slate-300 hover:text-white' : 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
+                              }`}
                           >
                             Reset Section 2
                           </button>
@@ -5181,13 +5057,12 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                   {hasRunDiagnosis && processedDiagnosis && !isProcessingDiagnosis && (
                     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-400">
                       {/* Status Banner */}
-                      <div className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                        processedDiagnosis.riskState === 'HIGH'
+                      <div className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${processedDiagnosis.riskState === 'HIGH'
                           ? 'bg-[#B03A2E]/15 border-[#B03A2E]/50 text-[#B03A2E]'
                           : processedDiagnosis.riskState === 'MEDIUM'
-                          ? 'bg-amber-500/15 border-amber-500/50 text-amber-500'
-                          : 'bg-emerald-500/15 border-emerald-500/50 text-emerald-500'
-                      }`}>
+                            ? 'bg-amber-500/15 border-amber-500/50 text-amber-500'
+                            : 'bg-emerald-500/15 border-emerald-500/50 text-emerald-500'
+                        }`}>
                         <div className="flex items-center gap-3">
                           <span className="w-3 h-3 rounded-full bg-current animate-ping shrink-0" />
                           <div>
@@ -5233,17 +5108,14 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                           <span className={`text-[10px] font-mono ${textMuted}`}>Logged for Shift</span>
                         </div>
 
-                        <div className={`p-4 rounded-xl border text-center ${
-                          processedDiagnosis.gap < 0 ? 'bg-[#B03A2E]/10 border-[#B03A2E]/40' : 'bg-emerald-500/10 border-emerald-500/40'
-                        }`}>
-                          <span className={`text-[10px] font-bold uppercase block ${
-                            processedDiagnosis.gap < 0 ? 'text-[#B03A2E]' : 'text-emerald-500'
+                        <div className={`p-4 rounded-xl border text-center ${processedDiagnosis.gap < 0 ? 'bg-[#B03A2E]/10 border-[#B03A2E]/40' : 'bg-emerald-500/10 border-emerald-500/40'
                           }`}>
+                          <span className={`text-[10px] font-bold uppercase block ${processedDiagnosis.gap < 0 ? 'text-[#B03A2E]' : 'text-emerald-500'
+                            }`}>
                             PROJECTED DEFICIT
                           </span>
-                          <span className={`font-headline font-black text-2xl block mt-1 ${
-                            processedDiagnosis.gap < 0 ? 'text-[#B03A2E]' : 'text-emerald-500'
-                          }`}>
+                          <span className={`font-headline font-black text-2xl block mt-1 ${processedDiagnosis.gap < 0 ? 'text-[#B03A2E]' : 'text-emerald-500'
+                            }`}>
                             {processedDiagnosis.gap >= 0 ? '+' : ''}{processedDiagnosis.gap.toLocaleString()} t
                           </span>
                           <span className="text-[10px] font-mono font-bold block">
@@ -5253,9 +5125,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
 
                         <div className={`p-4 rounded-xl border text-center ${nestedBg}`}>
                           <span className={`text-[10px] font-bold uppercase block ${textMuted}`}>OPERATING EFFICIENCY</span>
-                          <span className={`font-headline font-black text-2xl block mt-1 ${
-                            processedDiagnosis.efficiencyPct >= 85 ? 'text-emerald-500' : 'text-amber-500'
-                          }`}>
+                          <span className={`font-headline font-black text-2xl block mt-1 ${processedDiagnosis.efficiencyPct >= 85 ? 'text-emerald-500' : 'text-amber-500'
+                            }`}>
                             {processedDiagnosis.efficiencyPct}%
                           </span>
                           <span className={`text-[10px] font-mono ${textMuted}`}>
@@ -5267,9 +5138,8 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                       {/* RISK SUMMARY & GAP VISUAL */}
                       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
                         {/* Evaluated Risk Profile Card */}
-                        <div className={`lg:col-span-5 p-6 rounded-xl border flex flex-col justify-between space-y-4 ${
-                          isDark ? 'bg-[#20242D] border-[#B03A2E]/50' : 'bg-white border-[#B03A2E]/40 shadow-sm'
-                        }`}>
+                        <div className={`lg:col-span-5 p-6 rounded-xl border flex flex-col justify-between space-y-4 ${isDark ? 'bg-[#20242D] border-[#B03A2E]/50' : 'bg-white border-[#B03A2E]/40 shadow-sm'
+                          }`}>
                           <div className="space-y-4">
                             <div className={`flex items-center justify-between border-b pb-3 ${borderDivider}`}>
                               <span className={`text-xs font-headline font-black uppercase tracking-wider ${textMuted}`}>
@@ -5556,7 +5426,7 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                     </span>
                   </div>
                   <p className={`text-xs font-medium ${textSecondary}`}>
-                    "Automated shortfall and risk notifications across mine operations." 
+                    "Automated shortfall and risk notifications across mine operations."
                   </p>
                 </div>
 
@@ -5599,17 +5469,15 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                 <div className={`flex items-center p-1 rounded-lg border ${nestedBg}`}>
                   <button
                     onClick={() => setAlertSubTab('ACTIVE')}
-                    className={`px-4 py-1.5 rounded text-xs font-bold transition-all cursor-pointer ${
-                      alertSubTab === 'ACTIVE' ? 'bg-[#0E7C7B] text-white shadow-sm' : `${textMuted} hover:${textPrimary}`
-                    }`}
+                    className={`px-4 py-1.5 rounded text-xs font-bold transition-all cursor-pointer ${alertSubTab === 'ACTIVE' ? 'bg-[#0E7C7B] text-white shadow-sm' : `${textMuted} hover:${textPrimary}`
+                      }`}
                   >
                     ACTIVE ALERTS
                   </button>
                   <button
                     onClick={() => setAlertSubTab('HISTORY')}
-                    className={`px-4 py-1.5 rounded text-xs font-bold transition-all cursor-pointer ${
-                      alertSubTab === 'HISTORY' ? 'bg-[#0E7C7B] text-white shadow-sm' : `${textMuted} hover:${textPrimary}`
-                    }`}
+                    className={`px-4 py-1.5 rounded text-xs font-bold transition-all cursor-pointer ${alertSubTab === 'HISTORY' ? 'bg-[#0E7C7B] text-white shadow-sm' : `${textMuted} hover:${textPrimary}`
+                      }`}
                   >
                     ALERT HISTORY
                   </button>
@@ -5650,24 +5518,22 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                     return (
                       <div
                         key={alt.id}
-                        className={`p-6 rounded-xl border space-y-4 transition-all ${
-                          isDark
+                        className={`p-6 rounded-xl border space-y-4 transition-all ${isDark
                             ? isHigh
                               ? 'bg-[#20242D] border-[#B03A2E]/50'
                               : 'bg-[#20242D] border-[#D97706]/40'
                             : isHigh
                               ? 'bg-white border-[#B03A2E]/50 shadow-sm'
                               : 'bg-white border-[#D97706]/40 shadow-sm'
-                        }`}
+                          }`}
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div className="flex items-center gap-3">
                             <span
-                              className={`px-3 py-1 rounded text-xs font-black uppercase tracking-wider flex items-center gap-1.5 ${
-                                isHigh
+                              className={`px-3 py-1 rounded text-xs font-black uppercase tracking-wider flex items-center gap-1.5 ${isHigh
                                   ? 'bg-[#B03A2E] text-white shadow-sm'
                                   : 'bg-[#D97706] text-white'
-                              }`}
+                                }`}
                             >
                               <span>{isHigh ? '🔴' : '🟡'} {alt.risk} RISK</span>
                             </span>
@@ -5684,20 +5550,19 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
 
                           <div className="text-right">
                             <span
-                              className={`px-3 py-1 rounded-full text-xs font-black uppercase inline-flex items-center gap-1.5 ${
-                                alt.status === 'UNACKNOWLEDGED'
+                              className={`px-3 py-1 rounded-full text-xs font-black uppercase inline-flex items-center gap-1.5 ${alt.status === 'UNACKNOWLEDGED'
                                   ? 'bg-[#B03A2E]/20 text-[#B03A2E] border border-[#B03A2E]/40'
                                   : alt.status === 'ACKNOWLEDGED'
-                                  ? 'bg-emerald-500/20 text-emerald-500 border border-emerald-500/40'
-                                  : 'bg-[#D97706]/20 text-[#D97706] border border-[#D97706]/40'
-                              }`}
+                                    ? 'bg-emerald-500/20 text-emerald-500 border border-emerald-500/40'
+                                    : 'bg-[#D97706]/20 text-[#D97706] border border-[#D97706]/40'
+                                }`}
                             >
                               <span>
                                 {alt.status === 'UNACKNOWLEDGED'
                                   ? '● UNACKNOWLEDGED'
                                   : alt.status === 'ACKNOWLEDGED'
-                                  ? '✓ ACKNOWLEDGED'
-                                  : '● MONITORING'}
+                                    ? '✓ ACKNOWLEDGED'
+                                    : '● MONITORING'}
                               </span>
                             </span>
                             {alt.acknowledgedBy && (
