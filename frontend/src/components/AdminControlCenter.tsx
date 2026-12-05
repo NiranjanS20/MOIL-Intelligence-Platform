@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { type PortalRoute } from './Navbar';
 import { useAuth } from '../contexts/AuthContext';
 import { MOIL_MINES } from '../data/minesData';
-import { apiPostRaw, clearClientCache, generateAndDownloadReport } from '../services/apiClient';
+import { clearClientCache, generateAndDownloadReport } from '../services/apiClient';
 import { MineProspectivityIntelligence } from './MineProspectivityIntelligence';
 
 interface AdminControlCenterProps {
