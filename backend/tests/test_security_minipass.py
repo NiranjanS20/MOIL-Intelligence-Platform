@@ -47,7 +47,10 @@ def test_login_sets_cache_control_no_store(client):
     assert resp.headers.get("cache-control") == "no-store"
 
 
-def test_default_jwt_secret_fails_closed_outside_local():
+def test_default_jwt_secret_fails_closed_outside_local(monkeypatch):
+    # Clear conftest.py's ENV=local override to test the class defaults directly
+    monkeypatch.delenv("ENV", raising=False)
+    monkeypatch.delenv("JWT_SECRET", raising=False)
     # Default Settings (no ENV arg, no .env override) must default to production & fail closed
     with pytest.raises(ValueError, match="JWT_SECRET"):
         Settings(_env_file=None)
