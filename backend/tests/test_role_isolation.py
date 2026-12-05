@@ -137,10 +137,10 @@ def test_cache_immutability_after_site_manager_calls(client):
     assert len(res_admin.json()["data"]["riskContributors"]) > 0
 
 
-def test_industry_viewer_403_on_all_operational_routes_except_gemini(client):
+def test_industry_viewer_403_on_all_operational_routes_including_gemini(client):
     """
     industry_viewer receives 403 on EVERY operational route (mine GETs, whatif bounds/simulate,
-    admin routes, and model-predict), while Gemini interpret allows any authenticated role.
+    admin routes, model-predict, AND gemini-interpret), leaving only industry report routes.
     """
     ind_token = generate_demo_token("industry_viewer", "Tata Steel")
     hdrs = {"Authorization": f"Bearer {ind_token}"}
@@ -153,20 +153,28 @@ def test_industry_viewer_403_on_all_operational_routes_except_gemini(client):
     assert client.get("/api/v1/admin/model-governance", headers=hdrs).status_code == 403
     assert client.get("/api/v1/admin/system-health", headers=hdrs).status_code == 403
 
-    # Operational POST routes (whatif simulate + both model-predict aliases)
+    # Operational POST routes (whatif simulate + model-predict + gemini-interpret)
     assert client.post("/api/v1/whatif/dongri-buzurg/simulate", json=WHATIF_PAYLOAD, headers=hdrs).status_code == 403
     pred_payload = {"latitude": 21.55, "longitude": 79.70}
     assert client.post("/api/v1/mines/model-predict", json=pred_payload, headers=hdrs).status_code == 403
     assert client.post("/api/v1/prospectivity/model-predict", json=pred_payload, headers=hdrs).status_code == 403
 
-    # Gemini interpret exception (both aliases allow any authenticated role)
     gem_payload = {
         "latitude": 21.55, "longitude": 79.70, "site_name": "Dongri Buzurg",
         "peak_grade_pct": 42.0, "seam_center_m": 160, "overburden_m": 40,
         "boreholes": [{"id": "DH-01", "depth": 300, "dip": 85}],
     }
-    assert client.post("/api/v1/mines/gemini-interpret", json=gem_payload, headers=hdrs).status_code == 200
-    assert client.post("/api/v1/prospectivity/gemini-interpret", json=gem_payload, headers=hdrs).status_code == 200
+    assert client.post("/api/v1/mines/gemini-interpret", json=gem_payload, headers=hdrs).status_code == 403
+    assert client.post("/api/v1/prospectivity/gemini-interpret", json=gem_payload, headers=hdrs).status_code == 403
+
+    # Admin and Site Manager retain access to Gemini interpret
+    for role, name in (("admin", "Admin User"), ("site_manager", "Priya Sharma")):
+        tok = generate_demo_token(role, name, assigned_mine_id="dongri-buzurg")
+        assert client.post(
+            "/api/v1/prospectivity/gemini-interpret",
+            json=gem_payload,
+            headers={"Authorization": f"Bearer {tok}"},
+        ).status_code == 200
 
 
 @pytest.mark.anyio

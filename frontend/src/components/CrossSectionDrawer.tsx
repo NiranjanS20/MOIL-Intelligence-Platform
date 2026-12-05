@@ -229,20 +229,26 @@ export default function CrossSectionDrawer({ isOpen, onClose, point, isDark = tr
       }
 
       if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
+        const err = new Error(`HTTP ${res.status}`) as Error & { status?: number };
+        err.status = res.status;
+        throw err;
       }
       const data = await res.json();
       setAiReport(data.interpretation || 'No interpretation generated.');
       setAiSource(data.source || 'MOIL Central Geological Engine (Deterministic Sausar Model)');
-    } catch {
+    } catch (err: any) {
       // Domain-expert geological synthesis fallback ensuring 100% demo uptime
       const bhSummary = gridData.boreholes.map((b) => `${b.id}: ${b.depth}m @ ${b.dip}°`).join(', ');
+      const roleNote = err?.status === 403
+        ? 'AI Geological Copilot is restricted to Admin and Site Manager roles.\n\n'
+        : '';
       setAiReport(
+        roleNote +
         `1. Geological Stratigraphy & Mineralization: At ${siteName} (${lat.toFixed(4)}°N, ${lng.toFixed(4)}°E), the subsurface cross-section intersects the overturned limb of the Sausar Group synclinorium within the Mansar Formation. The primary ore reef is concentrated between ${Math.round(gridData.baseSeamCenter - 25)}m and ${Math.round(gridData.baseSeamCenter + 35)}m true vertical depth, yielding a peak modeled grade of ${gridData.peakGrade.toFixed(1)}% Mn dominated by crystalline braunite and secondary pyrolusite along sheared gondite contacts.\n\n` +
         `2. Mining Method Feasibility: With an estimated 45m weathered overburden laterite cap, opencast stripping remains viable down to ~120m collar depth. For the deeper seam locus at ${Math.round(gridData.baseSeamCenter)}m vertical depth, a mechanized decline with transverse sublevel stoping or cut-and-fill mining is recommended to comply with DGMS slope-stability circulars and avoid excessive waste stripping.\n\n` +
         `3. Exploration & Ground Control: Confirmatory drillhole logs (${bhSummary}) verify structural continuity along strike. Prior to IBM mining plan submission, advance a 50m infill diamond core drilling campaign to upgrade 122 probable reserves into 111 proved status, coupled with piezometers to monitor hanging-wall pore pressures.`
       );
-      setAiSource('MOIL Central Geological Engine (Deterministic Sausar Model)');
+      setAiSource(err?.status === 403 ? 'Restricted (Deterministic Sausar Fallback)' : 'MOIL Central Geological Engine (Deterministic Sausar Model)');
     } finally {
       setLoadingAi(false);
     }

@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { type PortalRoute } from './Navbar';
 import { useAuth } from '../contexts/AuthContext';
 import { MOIL_MINES } from '../data/minesData';
-import { apiPostRaw, clearClientCache } from '../services/apiClient';
+import { apiPostRaw, clearClientCache, generateAndDownloadReport } from '../services/apiClient';
 import { MineProspectivityIntelligence } from './MineProspectivityIntelligence';
 
 interface AdminControlCenterProps {
@@ -823,6 +823,15 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
 
       {/* MAIN ADMIN WORKSPACE BODY */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+        {actionNotification && (
+          <div
+            data-testid="report-status-banner"
+            className="px-4 py-2.5 rounded-xl bg-amber-500/95 text-slate-950 text-xs font-bold shadow-md border border-amber-300 flex items-center justify-between"
+          >
+            <span>{actionNotification}</span>
+            <button type="button" onClick={() => setActionNotification(null)} className="underline ml-3 cursor-pointer">Dismiss</button>
+          </div>
+        )}
 
         {/* ========================================================================= */}
         {/* TAB 1: UPGRADED PORTFOLIO ANALYTICS & INTELLIGENCE */}
@@ -2329,16 +2338,9 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
 
               <div className="flex items-center gap-3">
                 <button
-                  onClick={() => {
-                    apiPostRaw(`/reports/admin/overview?period_start=2026-09-01&period_end=2026-09-30`)
-                      .then((res: any) => {
-                        if (res.download_url) {
-                          window.open(res.download_url, '_blank');
-                        } else {
-                          alert(`Report generation started! ID: ${res.report_id}. Please wait...`);
-                        }
-                      })
-                      .catch((err: any) => alert("Failed to generate report: " + err.message));
+                  onClick={async () => {
+                    const res = await generateAndDownloadReport(`/reports/admin/overview?period_start=2026-09-01&period_end=2026-09-30`);
+                    setActionNotification(res.message);
                   }}
                   className="px-4 py-2 bg-[#D97706] hover:bg-[#B05B04] text-white text-xs font-black uppercase tracking-wider rounded-lg shadow-md transition-all cursor-pointer flex items-center gap-1.5 border border-white/10"
                 >

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { type PortalRoute } from './Navbar';
 import { ThemeToggleSwitch } from './ui/ThemeToggleSwitch';
 import { useAuth } from '../contexts/AuthContext';
-import { apiPostRaw } from '../services/apiClient';
+import { generateAndDownloadReport } from '../services/apiClient';
 
 interface IndustryViewerDashboardProps {
   onNavigate: (route: PortalRoute) => void;
@@ -776,6 +776,7 @@ export const IndustryViewerDashboard: React.FC<IndustryViewerDashboardProps> = (
   const [calcMonthlyMt, setCalcMonthlyMt] = useState<number>(5000);
   const [coverageTimeframe, setCoverageTimeframe] = useState<'annual' | 'q3' | 'multi'>('annual');
   const [expandedMonths, setExpandedMonths] = useState<Record<string, boolean>>({});
+  const [reportBanner, setReportBanner] = useState<string | null>(null);
 
   const toggleMonthBreakdown = (monthName: string) => {
     setExpandedMonths(prev => ({
@@ -901,16 +902,9 @@ export const IndustryViewerDashboard: React.FC<IndustryViewerDashboardProps> = (
         {/* Right controls */}
         <div className="flex items-center gap-2">
           <button
-            onClick={() => {
-              apiPostRaw(`/reports/industry?period_start=2026-09-01&period_end=2026-09-30`)
-                .then((res: any) => {
-                  if (res.download_url) {
-                    window.open(res.download_url, '_blank');
-                  } else {
-                    alert(`Industry report generated! ID: ${res.report_id}`);
-                  }
-                })
-                .catch(err => alert("Failed to generate report: " + err.message));
+            onClick={async () => {
+              const res = await generateAndDownloadReport(`/reports/industry?period_start=2026-09-01&period_end=2026-09-30`);
+              setReportBanner(res.message);
             }}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-[#D97706] hover:bg-[#B05B04] text-white text-[10px] font-black uppercase tracking-wider rounded-lg shadow-md transition-all cursor-pointer mr-2"
             title="Generate PDF Report"
@@ -918,6 +912,15 @@ export const IndustryViewerDashboard: React.FC<IndustryViewerDashboardProps> = (
             <span className="material-symbols-outlined text-sm">picture_as_pdf</span>
             <span className="hidden md:inline">Generate Report</span>
           </button>
+          {reportBanner && (
+            <div
+              data-testid="report-status-banner"
+              className="fixed top-16 right-4 z-50 px-3 py-2 rounded-lg bg-amber-500/95 text-slate-950 text-xs font-bold shadow-lg border border-amber-300 flex items-center gap-2"
+            >
+              <span>{reportBanner}</span>
+              <button type="button" onClick={() => setReportBanner(null)} className="underline ml-1 cursor-pointer">Dismiss</button>
+            </div>
+          )}
           {onToggleTheme && <ThemeToggleSwitch isDark={isDark} onToggle={onToggleTheme} />}
           <span className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-500/20 border border-blue-400/30 text-blue-300 text-[10px] font-bold">
             <span className="material-symbols-outlined text-sm">visibility</span>

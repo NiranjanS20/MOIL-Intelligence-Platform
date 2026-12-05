@@ -62,7 +62,7 @@ def get_prospectivity(mine_id: str):
 
 @router.post(
     "/gemini-interpret",
-    dependencies=[Depends(require_role(["admin", "site_manager", "industry_viewer"]))],
+    dependencies=[Depends(require_role(["admin", "site_manager"]))],
 )
 async def interpret_subsurface(req: GeminiInterpretRequest):
     """

@@ -75,8 +75,8 @@ async def test_gemini_fallback_not_cached_and_explicit_source():
             unauth = await ac.post("/api/v1/prospectivity/gemini-interpret", json=payload)
             assert unauth.status_code in (401, 403)
 
-            # All three authenticated roles must be allowed
-            for role, name in (("admin", "Admin"), ("site_manager", "Site Manager"), ("industry_viewer", "Viewer")):
+            # Admin and site_manager must succeed; industry_viewer must get 403
+            for role, name in (("admin", "Admin"), ("site_manager", "Site Manager")):
                 tok = generate_demo_token(role, name)
                 resp = await ac.post(
                     "/api/v1/prospectivity/gemini-interpret",
@@ -89,6 +89,14 @@ async def test_gemini_fallback_not_cached_and_explicit_source():
                 assert body["fallback_reason"] == "no_key"
                 assert body["cache_hit"] is False
                 assert "Gemini" not in body["source"]
+
+            iv_tok = generate_demo_token("industry_viewer", "Viewer")
+            iv_resp = await ac.post(
+                "/api/v1/prospectivity/gemini-interpret",
+                json=payload,
+                headers={"Authorization": f"Bearer {iv_tok}"},
+            )
+            assert iv_resp.status_code == 403
 
 
 @pytest.mark.anyio

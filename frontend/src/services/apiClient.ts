@@ -340,3 +340,76 @@ export async function apiPatchRaw<T>(path: string, body?: unknown, signal?: Abor
   clearClientCache();
   return response.json();
 }
+
+export interface ReportWorkflowResult {
+  status: 'downloaded' | 'pending' | 'unavailable' | 'error';
+  message: string;
+  reportId?: string;
+}
+
+/**
+ * Fetch a protected download URL with Bearer auth and save it as a Blob download.
+ */
+export async function downloadAuthenticatedBlob(downloadPathOrUrl: string, fallbackFilename: string): Promise<void> {
+  const url = downloadPathOrUrl.startsWith('/api/v1')
+    ? downloadPathOrUrl
+    : `${API_BASE_URL}${downloadPathOrUrl.startsWith('/') ? '' : '/'}${downloadPathOrUrl}`;
+  const res = await fetch(url, {
+    method: 'GET',
+    headers: {
+      ...getAuthHeader(),
+    },
+  });
+  if (!res.ok) {
+    throw new ApiError(`Download failed (HTTP ${res.status})`, 'HTTP_ERROR', res.status);
+  }
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = fallbackFilename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+}
+
+/**
+ * Triggers report generation, polls status with Bearer auth, downloads PDF Blob when ready,
+ * and returns a structured state including clean 503 demo-mode degradation.
+ */
+export async function generateAndDownloadReport(postPath: string): Promise<ReportWorkflowResult> {
+  try {
+    const startRes: any = await apiPostRaw(postPath, undefined, undefined, { preserveCache: true });
+    if (startRes?.download_url) {
+      await downloadAuthenticatedBlob(startRes.download_url, `${startRes.report_id || 'moil-report'}.pdf`);
+      return { status: 'downloaded', message: 'Report downloaded.', reportId: startRes.report_id };
+    }
+    const reportId = startRes?.report_id;
+    if (!reportId) {
+      return { status: 'pending', message: 'Report job queued.' };
+    }
+
+    // Brief poll loop (up to 6s) before returning pending state
+    for (let i = 0; i < 6; i++) {
+      await new Promise((r) => setTimeout(r, 1000));
+      const statusRes: any = await apiGetRaw(`/reports/${encodeURIComponent(reportId)}`);
+      if (statusRes?.status === 'generated' && statusRes?.download_url) {
+        await downloadAuthenticatedBlob(statusRes.download_url, `${reportId}.pdf`);
+        return { status: 'downloaded', message: `Report ${reportId} downloaded.`, reportId };
+      }
+      if (statusRes?.status === 'failed') {
+        return { status: 'error', message: `Report ${reportId} failed to render.`, reportId };
+      }
+    }
+    return { status: 'pending', message: `Report ${reportId} is still generating.`, reportId };
+  } catch (err: any) {
+    if (err instanceof ApiError && err.status === 503) {
+      return {
+        status: 'unavailable',
+        message: 'PDF reporting is unavailable in demo mode (PostgreSQL database offline).',
+      };
+    }
+    return { status: 'error', message: err?.message || 'Report request failed.' };
+  }
+}
