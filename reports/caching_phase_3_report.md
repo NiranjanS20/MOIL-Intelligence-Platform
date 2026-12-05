@@ -61,13 +61,13 @@ OK: Provision GEMINI_API_KEY in backend/.env or environment and re-run to test l
 |---|---|---|---|
 | **Performance Score** | `68 / 100` | **`70 / 100`** | **+2 pts** *(+43 pts vs Phase 0 `27`)* |
 | **Total Byte Weight** | `8,745 KiB` (`8,955,005 B`) | **`1,239 KiB`** (`1,268,752 B`) | **-85.8%** |
-| **Total Blocking Time (TBT)** | `2,030 ms` (`2,034.9 ms`) | **`1,610 ms`** (`1,605.3 ms`) | **-21.1%** |
+| **Total Blocking Time (TBT)** | `2,030 ms` *(1 run)* | `1,610 ms` *(1 run `lighthouse_gate3.json`)* | See Phase 4 (`975 ms`, range `420–2,086 ms` over `N=3`) |
 | **Main-Thread Work** | `5.6 s` (`5,562.0 ms`, `14` Long Tasks) | **`4.8 s`** (`4,756.5 ms`, `11` Long Tasks) | **-14.5%** |
 | **Speed Index** | `5.3 s` (`5,323.1 ms`) | **`4.7 s`** (`4,674.0 ms`) | **-12.2%** |
 | **Time to Interactive (TTI)** | `5.8 s` (`5,820.5 ms`) | **`3.6 s`** (`3,592.9 ms`) | **-38.3%** |
 | **Network Requests** | `24` | **`12`** | **-50.0%** |
 
-*(Remaining TBT `1,610 ms` comes from `<video autoPlay>` decoding on `hero-bg-optimized.mp4` (`1,209 ms` Unattributable media decode) and framer-motion/Tailwind landing initialization under 4× CPU throttle.)*
+*(Remaining TBT reflects main-thread JS evaluation, Tailwind style/layout recalculation, and rendering work under 4× CPU throttling rather than `<video>` alone; see Phase 4 A/B medians.)*
 
 ---
 

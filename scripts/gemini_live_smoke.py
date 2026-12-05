@@ -67,31 +67,49 @@ async def main():
         pruned = [m for m in available if "flash" in m.lower()][:2] or available[:2]
     print(f"  Pruned active model chain from list_models(): {pruned}")
 
-    # Measure uncached latency across 3 distinct prompts for p50/p95 + timeout sizing
-    latencies = []
-    clear_gemini_cache()
-    for i in range(3):
-        prompt = f"In 1 concise sentence ({i+1}), summarize manganese exploration in the Sausar Group."
-        res = await generate_text(prompt, model_names=pruned, timeout_s=15.0)
-        print(f"  Run {i+1}: status={res['status']} | model={res.get('model')} | latency={res['latency_ms']}ms | fallback_reason={res.get('fallback_reason')}")
-        assert res["status"] == "LIVE_AI" and res["text"], f"Live call failed: {res}"
-        latencies.append(res["latency_ms"])
+    # Measure uncached latency across each pruned model (3 runs per model) and order chain by p50
+    model_stats = []
+    any_timeout = False
+    for m in pruned:
+        latencies = []
+        for i in range(3):
+            clear_gemini_cache()
+            prompt = f"[{m}#{i+1}] In 1 concise sentence, summarize manganese exploration in the Sausar Group."
+            res = await generate_text(prompt, model_names=[m], timeout_s=15.0)
+            print(
+                f"  Model={m} Run {i+1}: status={res['status']} | latency={res['latency_ms']}ms | "
+                f"fallback_reason={res.get('fallback_reason')}"
+            )
+            if res.get("fallback_reason") == "timeout":
+                any_timeout = True
+            if res["status"] == "LIVE_AI" and res["text"]:
+                latencies.append(res["latency_ms"])
+        if latencies:
+            s_l = sorted(latencies)
+            p50 = statistics.median(s_l)
+            p95 = s_l[int(0.95 * (len(s_l) - 1))]
+            model_stats.append((p50, p95, m))
+            print(f"  Model {m} stats (N={len(latencies)}): p50={p50:.1f}ms | p95={p95:.1f}ms")
 
-    sorted_l = sorted(latencies)
-    p50 = statistics.median(sorted_l)
-    p95 = sorted_l[int(0.95 * (len(sorted_l) - 1))]
-    rec_timeout = max(5.0, round((p95 / 1000.0) * 2.5, 1))
-    print(f"  Live Default Latency: p50={p50:.1f}ms | p95={p95:.1f}ms | recommended timeout_s={rec_timeout}s")
+    if any_timeout:
+        print("  PROPOSAL: Timeout occurred on legacy google-generativeai; propose swapping behind generate_text() to google-genai (do not swap without approval).")
+
+    assert model_stats, "No candidate Gemini model returned LIVE_AI output."
+    model_stats.sort(key=lambda x: x[0])
+    ordered_chain = [m for _, _, m in model_stats]
+    fastest_p95 = max(p95 for _, p95, _ in model_stats)
+    rec_timeout = max(5.0, round((fastest_p95 / 1000.0) * 2.5, 1))
+    print(f"  Latency-ordered model chain (fastest p50 first): {ordered_chain} | recommended timeout_s={rec_timeout}s")
 
     if not supports_thinking:
         print("  Thinking comparison (default vs low): NOT SUPPORTED in legacy google-generativeai 0.8.6; requires google-genai swap.")
 
-    # Verify cache hit on repeat
-    cached_res = await generate_text(
-        "In 1 concise sentence (1), summarize manganese exploration in the Sausar Group.",
-        model_names=pruned,
-        timeout_s=rec_timeout,
-    )
+    # Verify cache hit on repeat using ordered chain
+    clear_gemini_cache()
+    probe = "Cache probe: summarize Sausar manganese exploration."
+    r1 = await generate_text(probe, model_names=ordered_chain, timeout_s=rec_timeout)
+    assert r1["status"] == "LIVE_AI" and r1["cache_hit"] is False
+    cached_res = await generate_text(probe, model_names=ordered_chain, timeout_s=rec_timeout)
     assert cached_res["cache_hit"] is True
     print(f"  Cache Hit Check: latency={cached_res['latency_ms']}ms | cache_hit={cached_res['cache_hit']}")
     print("LIVE SMOKE TEST PASSED.")
