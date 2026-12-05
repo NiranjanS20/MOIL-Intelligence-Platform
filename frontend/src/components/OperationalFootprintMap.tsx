@@ -37,7 +37,7 @@ interface OperationalFootprintMapProps {
   onLaunchWorkspace?: (mineId: string) => void;
 }
 
-// Precise calibrated coordinates matching frontend/public/assets/india-moil-map.png (1024 x 967)
+// Precise calibrated coordinates matching frontend/public/assets/india-moil-map.webp (derived from 1024 x 967 relief map)
 interface MapMineDefinition {
   id: string;
   name: string;
@@ -346,8 +346,10 @@ export const OperationalFootprintMap: React.FC<OperationalFootprintMapProps> = (
         >
           {/* Static Topographic 3D India Relief Map */}
           <img
-            src="/assets/india-moil-map.png"
+            src="/assets/india-moil-map.webp"
             alt="MOIL India Topographic 3D Operations Map"
+            loading="lazy"
+            decoding="async"
             className="w-full h-full object-contain pointer-events-none drop-shadow-[0_12px_28px_rgba(0,0,0,0.55)]"
           />
 

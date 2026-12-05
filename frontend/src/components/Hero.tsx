@@ -30,11 +30,12 @@ export const Hero: React.FC<HeroProps> = ({ onExploreClick }) => {
   return (
     <section id="hero" className="relative w-full min-h-screen h-screen flex items-center justify-center overflow-hidden bg-[#002452]">
       {/* Fallback & Poster Background Image */}
-      <div 
-        className="absolute inset-0 bg-cover bg-center w-full h-full z-0 transition-opacity duration-1000"
-        style={{
-          backgroundImage: `url('/assets/dongri-buzurg-mine.png')`
-        }}
+      <img
+        src="/assets/dongri-buzurg-mine.webp"
+        alt="MOIL Dongri Buzurg Manganese Mine"
+        fetchPriority="high"
+        decoding="async"
+        className="absolute inset-0 w-full h-full object-cover object-center z-0 transition-opacity duration-1000"
       />
 
       {/* Background Video - Seamless infinite loop on first landing page */}
@@ -44,18 +45,15 @@ export const Hero: React.FC<HeroProps> = ({ onExploreClick }) => {
         loop
         muted
         playsInline
+        preload="metadata"
+        poster="/assets/dongri-buzurg-mine.webp"
         onCanPlay={() => setVideoLoaded(true)}
-        className={`absolute inset-0 w-full h-full object-cover z-0 transition-opacity duration-1000 ${
-          videoLoaded ? 'opacity-100' : 'opacity-0'
-        }`}
+        className={`absolute inset-0 w-full h-full object-cover z-0 transition-opacity duration-1000 ${videoLoaded ? 'opacity-100' : 'opacity-0'
+          }`}
       >
-        <source 
-          src="/ff31-6f36-40d6-8de9-cbcd69e6527b.mp4" 
-          type="video/mp4" 
-        />
-        <source 
-          src="/assets/ff31-6f36-40d6-8de9-cbcd69e6527b.mp4" 
-          type="video/mp4" 
+        <source
+          src="/assets/hero-bg-optimized.mp4"
+          type="video/mp4"
         />
       </video>
 

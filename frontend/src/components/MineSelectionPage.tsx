@@ -195,8 +195,9 @@ export const MineSelectionPage: React.FC<MineSelectionPageProps> = ({
           >
             {/* Panoramic Mining Landscape Background Image - High Visibility */}
             <img
-              src="/assets/filter_bar_mining_bg.jpg"
+              src="/assets/filter_bar_mining_bg.webp"
               alt="MOIL Mining Strata"
+              decoding="async"
               className="absolute inset-0 w-full h-full object-cover object-[center_42%] opacity-90 select-none pointer-events-none transition-opacity duration-300 scale-100 hover:scale-[1.02] transition-transform duration-700"
             />
 

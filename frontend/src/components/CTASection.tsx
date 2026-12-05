@@ -15,13 +15,14 @@ export const CTASection: React.FC<CTASectionProps> = ({ onCTAClick }) => {
 
   return (
     <section className="relative w-full h-[450px] md:h-[520px] flex items-center justify-center overflow-hidden bg-[#001636] fade-in-section is-visible">
-      
+
       {/* High-Resolution Dongri Buzurg Night Mine Background Image (Brighter & Vivid) */}
-      <div 
-        className="absolute inset-0 bg-cover bg-center w-full h-full z-0 transform scale-105 transition-all duration-1000 brightness-115 contrast-110 opacity-95"
-        style={{
-          backgroundImage: `url('/assets/dongri-buzurg-night.png'), url('/assets/dongri-buzurg-mine.png')`
-        }}
+      <img
+        src="/assets/dongri-buzurg-night.webp"
+        alt="MOIL Dongri Buzurg Night Operations"
+        loading="lazy"
+        decoding="async"
+        className="absolute inset-0 w-full h-full object-cover object-center z-0 transform scale-105 transition-all duration-1000 brightness-115 contrast-110 opacity-95"
       />
 
       {/* Balanced Blue Tint Overlay (Allows the night mine lights & pit landscape to shine through) */}
@@ -30,7 +31,7 @@ export const CTASection: React.FC<CTASectionProps> = ({ onCTAClick }) => {
 
       {/* Content Container */}
       <div className="relative z-20 text-center px-6 max-w-3xl mx-auto space-y-5">
-        
+
         {/* Enterprise Portal Badge Pill */}
         <div>
           <span className="inline-block px-4 py-1.5 bg-[#F59E0B]/25 text-[#F59E0B] text-xs font-bold uppercase tracking-[0.2em] rounded-full border border-[#F59E0B]/50 backdrop-blur-md shadow-lg">

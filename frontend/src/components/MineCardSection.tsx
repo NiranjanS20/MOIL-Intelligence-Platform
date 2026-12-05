@@ -30,7 +30,7 @@ export const minesList: MineData[] = [
     mineral: 'High-Grade Manganese Dioxide',
     annualOutput: '550,000 Tonnes',
     depth: '140 Meters',
-    image: '/assets/dongri-buzurg-night.jpg',
+    image: '/assets/dongri-buzurg-night-card.webp',
     description: (
       <>
         Dongri Buzurg is MOIL’s flagship{' '}
@@ -62,7 +62,7 @@ export const minesList: MineData[] = [
     mineral: 'High-Grade Braunite Ore',
     annualOutput: '250,000 Tonnes',
     depth: '210 Meters',
-    image: '/assets/chikla-mine.jpg',
+    image: '/assets/chikla-mine.webp',
     description: (
       <>
         Chikla is a premier{' '}
@@ -100,7 +100,7 @@ export const minesList: MineData[] = [
     mineral: 'Metallurgical Manganese Ore',
     annualOutput: '290,000 Tonnes',
     depth: '240 Meters',
-    image: '/assets/kandri-mine.jpg',
+    image: '/assets/kandri-mine.webp',
     description: (
       <>
         Kandri is renowned for producing{' '}
@@ -131,7 +131,7 @@ export const minesList: MineData[] = [
     mineral: 'Siliceous Manganese Ore',
     annualOutput: '165,000 Tonnes',
     depth: '180 Meters',
-    image: '/assets/mansar-mine.jpg',
+    image: '/assets/mansar-mine.webp',
     description: (
       <>
         Mansar mine harnesses{' '}
@@ -162,7 +162,7 @@ export const minesList: MineData[] = [
     mineral: 'High-Grade Braunite Ore',
     annualOutput: '185,000 Tonnes',
     depth: '225 Meters',
-    image: '/assets/gumgaon-mine.jpg',
+    image: '/assets/gumgaon-mine.webp',
     description: (
       <>
         Located near Khapa in Nagpur district, Gumgaon operates{' '}
@@ -192,7 +192,7 @@ export const minesList: MineData[] = [
     mineral: 'Ferromanganese Grade Ore',
     annualOutput: '120,000 Tonnes',
     depth: '160 Meters',
-    image: '/assets/beldongri-mine.jpg',
+    image: '/assets/beldongri-mine.webp',
     description: (
       <>
         Beldongri executes{' '}
@@ -222,7 +222,7 @@ export const minesList: MineData[] = [
     mineral: 'Super High-Grade Manganese',
     annualOutput: '580,000 Tonnes',
     depth: '385 Meters',
-    image: '/assets/balaghat-mine.jpg',
+    image: '/assets/balaghat-mine.webp',
     description: (
       <>
         <strong className="font-semibold text-[#855300] bg-[#FEF3C7] px-1 py-0.5 rounded">
@@ -252,7 +252,7 @@ export const minesList: MineData[] = [
     mineral: 'Tabular Manganese Seams',
     annualOutput: '210,000 Tonnes',
     depth: '195 Meters',
-    image: '/assets/ukwa-mine.jpg',
+    image: '/assets/ukwa-mine.webp',
     description: (
       <>
         Ukwa is situated in the scenic Baihar plateau, mining{' '}
@@ -280,7 +280,7 @@ export const minesList: MineData[] = [
     mineral: 'High-Purity Pyrolusite',
     annualOutput: '310,000 Tonnes',
     depth: '90 Meters',
-    image: '/assets/tirodi-mine.jpg',
+    image: '/assets/tirodi-mine.webp',
     description: (
       <>
         Tirodi is a major open-cast operation in Madhya Pradesh with{' '}
@@ -310,7 +310,7 @@ export const minesList: MineData[] = [
     mineral: 'Manganese Dioxide Ore',
     annualOutput: '140,000 Tonnes',
     depth: '70 Meters',
-    image: '/assets/sitapatore-mine.jpg',
+    image: '/assets/sitapatore-mine.webp',
     description: (
       <>
         Sitapatore conducts{' '}
@@ -454,10 +454,13 @@ export const MineCardSection: React.FC<MineCardSectionProps> = ({ onOpenMineModa
                   onClick={() => onOpenMineModal && onOpenMineModal(mine)}
                   className="lg:w-[52%] relative h-[320px] sm:h-[380px] lg:h-auto min-h-[420px] overflow-hidden bg-[#002452] shrink-0 cursor-pointer group"
                 >
-                  {/* Mine Photograph */}
-                  <div
-                    className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-105"
-                    style={{ backgroundImage: `url('${mine.image}')` }}
+                  {/* Mine Photograph (lazy-loaded below-fold WebP) */}
+                  <img
+                    src={mine.image}
+                    alt={`${mine.name} Manganese Mine`}
+                    loading="lazy"
+                    decoding="async"
+                    className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
                   />
 
                   {/* Gradient Shading on photo */}
