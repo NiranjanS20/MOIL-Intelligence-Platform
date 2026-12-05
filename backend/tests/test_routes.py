@@ -113,6 +113,7 @@ def test_admin_endpoints_rbac():
         assert ind_resp.status_code == 403
 
     def test_gemini_interpret_endpoint(self, client_with_lifespan):
+        tok = generate_demo_token("admin", "Test Admin")
         payload = {
             "latitude": 21.5545,
             "longitude": 79.7020,
@@ -124,7 +125,11 @@ def test_admin_endpoints_rbac():
                 {"id": "BH-01", "dist": 100, "depth": 320, "dip": 85}
             ]
         }
-        resp = client_with_lifespan.post("/api/v1/prospectivity/gemini-interpret", json=payload)
+        resp = client_with_lifespan.post(
+            "/api/v1/prospectivity/gemini-interpret",
+            json=payload,
+            headers={"Authorization": f"Bearer {tok}"},
+        )
         assert resp.status_code == 200
         data = resp.json()
         assert "interpretation" in data

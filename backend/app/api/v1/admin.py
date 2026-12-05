@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 import os
 import json
 import datetime
-from app.core.security import require_role
+from app.api.v1.deps import require_role
 from app.core.config import settings
 
 router = APIRouter()

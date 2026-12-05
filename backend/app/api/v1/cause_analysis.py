@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Depends
 import datetime
 from app.services.workspace_service import get_workspace
-from app.core.security import require_role
+from app.api.v1.deps import require_role
 from app.schemas.responses import Envelope, ResponseMeta
 
 router = APIRouter()

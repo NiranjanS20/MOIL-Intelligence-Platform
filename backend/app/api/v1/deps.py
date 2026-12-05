@@ -33,11 +33,8 @@ def require_role(allowed_roles: list[str]):
                         detail=f"Site Manager restriction: Cannot access data for mine '{path_mine_id}'."
                     )
                 
-        # 3. For Industry Viewer, prevent access to operational routes
-        # This is handled mostly by the allowed_roles passed in, but we can 
-        # add a hardcoded fallback just in case.
-        if user_role == "industry_viewer" and "site_manager" in allowed_roles:
-            # Operational endpoints typically allow admin & site_manager, NOT industry_viewer.
+        # 3. For Industry Viewer, prevent access to operational routes unless explicitly allowed
+        if user_role == "industry_viewer" and "industry_viewer" not in allowed_roles:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Industry Viewers cannot access internal operational endpoints."
