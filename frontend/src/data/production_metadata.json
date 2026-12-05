@@ -1,0 +1,382 @@
+{
+  "dongri-buzurg": {
+    "mineName": "Dongri Buzurg",
+    "rmse_tons": 57.48,
+    "monthly_actual_tons": 28736.0,
+    "monthly_target_tons": 28767.0,
+    "featureImportance": [
+      {
+        "feature": "Equipment Uptime",
+        "weightPct": 45.2,
+        "category": "Operational",
+        "color": "#3B82F6"
+      },
+      {
+        "feature": "Plant Availability",
+        "weightPct": 26.4,
+        "category": "Operational",
+        "color": "#F59E0B"
+      },
+      {
+        "feature": "Rainfall & Monsoon Impact",
+        "weightPct": 18.0,
+        "category": "Environmental",
+        "color": "#EF4444"
+      },
+      {
+        "feature": "Blasting Delays",
+        "weightPct": 9.2,
+        "category": "Operational",
+        "color": "#10B981"
+      },
+      {
+        "feature": "Seasonal Variations",
+        "weightPct": 1.3,
+        "category": "Environmental",
+        "color": "#8B5CF6"
+      }
+    ]
+  },
+  "sitapatore": {
+    "mineName": "Sitapatore",
+    "rmse_tons": 28.31,
+    "monthly_actual_tons": 12424.0,
+    "monthly_target_tons": 12330.0,
+    "featureImportance": [
+      {
+        "feature": "Equipment Uptime",
+        "weightPct": 42.7,
+        "category": "Operational",
+        "color": "#3B82F6"
+      },
+      {
+        "feature": "Plant Availability",
+        "weightPct": 27.4,
+        "category": "Operational",
+        "color": "#F59E0B"
+      },
+      {
+        "feature": "Rainfall & Monsoon Impact",
+        "weightPct": 19.3,
+        "category": "Environmental",
+        "color": "#EF4444"
+      },
+      {
+        "feature": "Blasting Delays",
+        "weightPct": 10.1,
+        "category": "Operational",
+        "color": "#10B981"
+      },
+      {
+        "feature": "Seasonal Variations",
+        "weightPct": 0.5,
+        "category": "Environmental",
+        "color": "#8B5CF6"
+      }
+    ]
+  },
+  "tirodi": {
+    "mineName": "Tirodi",
+    "rmse_tons": 50.16,
+    "monthly_actual_tons": 24382.0,
+    "monthly_target_tons": 24657.0,
+    "featureImportance": [
+      {
+        "feature": "Equipment Uptime",
+        "weightPct": 46.8,
+        "category": "Operational",
+        "color": "#3B82F6"
+      },
+      {
+        "feature": "Plant Availability",
+        "weightPct": 24.9,
+        "category": "Operational",
+        "color": "#F59E0B"
+      },
+      {
+        "feature": "Rainfall & Monsoon Impact",
+        "weightPct": 18.9,
+        "category": "Environmental",
+        "color": "#EF4444"
+      },
+      {
+        "feature": "Blasting Delays",
+        "weightPct": 8.7,
+        "category": "Operational",
+        "color": "#10B981"
+      },
+      {
+        "feature": "Seasonal Variations",
+        "weightPct": 0.6,
+        "category": "Environmental",
+        "color": "#8B5CF6"
+      }
+    ]
+  },
+  "balaghat": {
+    "mineName": "Balaghat",
+    "rmse_tons": 83.91,
+    "monthly_actual_tons": 41719.0,
+    "monthly_target_tons": 41097.0,
+    "featureImportance": [
+      {
+        "feature": "Equipment Uptime",
+        "weightPct": 51.0,
+        "category": "Operational",
+        "color": "#3B82F6"
+      },
+      {
+        "feature": "Plant Availability",
+        "weightPct": 32.1,
+        "category": "Operational",
+        "color": "#F59E0B"
+      },
+      {
+        "feature": "Blasting Delays",
+        "weightPct": 10.3,
+        "category": "Operational",
+        "color": "#10B981"
+      },
+      {
+        "feature": "Rainfall & Monsoon Impact",
+        "weightPct": 5.8,
+        "category": "Environmental",
+        "color": "#EF4444"
+      },
+      {
+        "feature": "Seasonal Variations",
+        "weightPct": 0.8,
+        "category": "Environmental",
+        "color": "#8B5CF6"
+      }
+    ]
+  },
+  "ukwa": {
+    "mineName": "Ukwa",
+    "rmse_tons": 62.76,
+    "monthly_actual_tons": 32403.0,
+    "monthly_target_tons": 32877.0,
+    "featureImportance": [
+      {
+        "feature": "Equipment Uptime",
+        "weightPct": 52.0,
+        "category": "Operational",
+        "color": "#3B82F6"
+      },
+      {
+        "feature": "Plant Availability",
+        "weightPct": 31.5,
+        "category": "Operational",
+        "color": "#F59E0B"
+      },
+      {
+        "feature": "Blasting Delays",
+        "weightPct": 11.6,
+        "category": "Operational",
+        "color": "#10B981"
+      },
+      {
+        "feature": "Rainfall & Monsoon Impact",
+        "weightPct": 3.7,
+        "category": "Environmental",
+        "color": "#EF4444"
+      },
+      {
+        "feature": "Seasonal Variations",
+        "weightPct": 1.2,
+        "category": "Environmental",
+        "color": "#8B5CF6"
+      }
+    ]
+  },
+  "chikla": {
+    "mineName": "Chikla",
+    "rmse_tons": 33.4,
+    "monthly_actual_tons": 16566.0,
+    "monthly_target_tons": 16437.0,
+    "featureImportance": [
+      {
+        "feature": "Equipment Uptime",
+        "weightPct": 50.3,
+        "category": "Operational",
+        "color": "#3B82F6"
+      },
+      {
+        "feature": "Plant Availability",
+        "weightPct": 33.1,
+        "category": "Operational",
+        "color": "#F59E0B"
+      },
+      {
+        "feature": "Blasting Delays",
+        "weightPct": 10.5,
+        "category": "Operational",
+        "color": "#10B981"
+      },
+      {
+        "feature": "Rainfall & Monsoon Impact",
+        "weightPct": 4.6,
+        "category": "Environmental",
+        "color": "#EF4444"
+      },
+      {
+        "feature": "Seasonal Variations",
+        "weightPct": 1.6,
+        "category": "Environmental",
+        "color": "#8B5CF6"
+      }
+    ]
+  },
+  "kandri": {
+    "mineName": "Kandri",
+    "rmse_tons": 23.35,
+    "monthly_actual_tons": 12307.0,
+    "monthly_target_tons": 12330.0,
+    "featureImportance": [
+      {
+        "feature": "Equipment Uptime",
+        "weightPct": 54.5,
+        "category": "Operational",
+        "color": "#3B82F6"
+      },
+      {
+        "feature": "Plant Availability",
+        "weightPct": 30.8,
+        "category": "Operational",
+        "color": "#F59E0B"
+      },
+      {
+        "feature": "Blasting Delays",
+        "weightPct": 10.1,
+        "category": "Operational",
+        "color": "#10B981"
+      },
+      {
+        "feature": "Rainfall & Monsoon Impact",
+        "weightPct": 4.0,
+        "category": "Environmental",
+        "color": "#EF4444"
+      },
+      {
+        "feature": "Seasonal Variations",
+        "weightPct": 0.7,
+        "category": "Environmental",
+        "color": "#8B5CF6"
+      }
+    ]
+  },
+  "beldongri": {
+    "mineName": "Beldongri",
+    "rmse_tons": 16.7,
+    "monthly_actual_tons": 8255.0,
+    "monthly_target_tons": 8220.0,
+    "featureImportance": [
+      {
+        "feature": "Equipment Uptime",
+        "weightPct": 52.4,
+        "category": "Operational",
+        "color": "#3B82F6"
+      },
+      {
+        "feature": "Plant Availability",
+        "weightPct": 31.6,
+        "category": "Operational",
+        "color": "#F59E0B"
+      },
+      {
+        "feature": "Blasting Delays",
+        "weightPct": 10.1,
+        "category": "Operational",
+        "color": "#10B981"
+      },
+      {
+        "feature": "Rainfall & Monsoon Impact",
+        "weightPct": 5.3,
+        "category": "Environmental",
+        "color": "#EF4444"
+      },
+      {
+        "feature": "Seasonal Variations",
+        "weightPct": 0.6,
+        "category": "Environmental",
+        "color": "#8B5CF6"
+      }
+    ]
+  },
+  "munsar": {
+    "mineName": "Munsar",
+    "rmse_tons": 24.73,
+    "monthly_actual_tons": 12182.0,
+    "monthly_target_tons": 12330.0,
+    "featureImportance": [
+      {
+        "feature": "Equipment Uptime",
+        "weightPct": 52.5,
+        "category": "Operational",
+        "color": "#3B82F6"
+      },
+      {
+        "feature": "Plant Availability",
+        "weightPct": 33.4,
+        "category": "Operational",
+        "color": "#F59E0B"
+      },
+      {
+        "feature": "Blasting Delays",
+        "weightPct": 9.7,
+        "category": "Operational",
+        "color": "#10B981"
+      },
+      {
+        "feature": "Rainfall & Monsoon Impact",
+        "weightPct": 3.6,
+        "category": "Environmental",
+        "color": "#EF4444"
+      },
+      {
+        "feature": "Seasonal Variations",
+        "weightPct": 0.8,
+        "category": "Environmental",
+        "color": "#8B5CF6"
+      }
+    ]
+  },
+  "gumgaon": {
+    "mineName": "Gumgaon",
+    "rmse_tons": 20.77,
+    "monthly_actual_tons": 10015.0,
+    "monthly_target_tons": 9864.0,
+    "featureImportance": [
+      {
+        "feature": "Equipment Uptime",
+        "weightPct": 52.3,
+        "category": "Operational",
+        "color": "#3B82F6"
+      },
+      {
+        "feature": "Plant Availability",
+        "weightPct": 31.1,
+        "category": "Operational",
+        "color": "#F59E0B"
+      },
+      {
+        "feature": "Blasting Delays",
+        "weightPct": 11.7,
+        "category": "Operational",
+        "color": "#10B981"
+      },
+      {
+        "feature": "Rainfall & Monsoon Impact",
+        "weightPct": 4.3,
+        "category": "Environmental",
+        "color": "#EF4444"
+      },
+      {
+        "feature": "Seasonal Variations",
+        "weightPct": 0.7,
+        "category": "Environmental",
+        "color": "#8B5CF6"
+      }
+    ]
+  }
+}

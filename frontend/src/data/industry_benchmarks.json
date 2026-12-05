@@ -1,0 +1,60 @@
+{
+  "source_document": "Indian Minerals Yearbook 2019, Manganese Ore chapter",
+  "disclaimer": "These are industry benchmark reference values. Individual plant specifications can vary.",
+  "benchmarks": [
+    {
+      "industry": "Iron & Steel (blast furnace feed)",
+      "mn_required": "28–35%",
+      "other_constraints": "Fe: 16–22%, SiO₂: 2–8%, Al₂O₃: 5–8%, P: ≤0.3%, size 10–40mm",
+      "bis_standard": "IS:11281-2005"
+    },
+    {
+      "industry": "Ferromanganese production",
+      "mn_required": "High Mn:Fe ratio, very low P",
+      "other_constraints": "Company-specific: e.g. MOIL Bharveli plant uses 46–48% Mn",
+      "bis_standard": "IS:4763-2006"
+    },
+    {
+      "industry": "Silico-manganese production",
+      "mn_required": "~35–40% Mn minimum",
+      "other_constraints": "10–20% silica, ~20% carbon in final alloy",
+      "bis_standard": "—"
+    },
+    {
+      "industry": "Manganese ore sinters (blending)",
+      "mn_required": "—",
+      "other_constraints": "—",
+      "bis_standard": "IS:12596-1989"
+    },
+    {
+      "industry": "Dry-cell battery (natural MnO₂ ore)",
+      "mn_required": "MnO₂ ≥70%, Fe ≤6%, moisture ≤4%, Cu ≤0.02%, Ni ≤0.02%",
+      "other_constraints": "90% material through 300 mesh",
+      "bis_standard": "IS:11153-1996"
+    },
+    {
+      "industry": "Electrolytic Manganese Dioxide (EMD, battery)",
+      "mn_required": "MnO₂ ≥90%, Fe (as oxide) ≤0.05%, moisture ≤4%, Pb ≤0.15%, pH 4.5–5.6",
+      "other_constraints": "Same size req as above",
+      "bis_standard": "IS:11153-1996"
+    },
+    {
+      "industry": "Chemical industry (potassium permanganate)",
+      "mn_required": "MnO₂ ≥80%",
+      "other_constraints": "SiO₂ ≤5%, Fe₂O₃ ≤5%, size 200–250 mesh",
+      "bis_standard": "—"
+    },
+    {
+      "industry": "Glass industry",
+      "mn_required": "MnO₂ ≥80% (preferably ≥86%)",
+      "other_constraints": "Fe₂O₃ ≤5% (preferably ≤0.75%), SiO₂ ≤2.8%, Al₂O₃ ≤1.1%",
+      "bis_standard": "—"
+    },
+    {
+      "industry": "Explosives/pyrotechnics",
+      "mn_required": "MnO₂ ≥80% by mass",
+      "other_constraints": "moisture ≤1%, water-soluble matter ≤0.2%",
+      "bis_standard": "IS:5713-1981"
+    }
+  ]
+}

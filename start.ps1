@@ -5,6 +5,7 @@ param(
     [int]$Port = 8000
 )
 $ErrorActionPreference = "Stop"
+$env:ENV = "local"
 $argsList = @("scripts/start_server.py", "--host", $BindHost, "--port", $Port)
 if ($Build) { $argsList += "--build" }
 Set-Location -Path $PSScriptRoot

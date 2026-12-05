@@ -12,6 +12,10 @@ def get_auth_headers(role: str = "admin", name: str = "Test User"):
 def test_health_check():
     response = client.get("/api/v1/health")
     assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "ok"
+    assert isinstance(body.get("git_sha"), str) and len(body["git_sha"]) > 0
+    assert isinstance(body.get("build_time"), str) and len(body["build_time"]) > 0
 
 # LOGIN TESTS
 def test_admin_login():

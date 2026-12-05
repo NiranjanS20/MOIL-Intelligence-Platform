@@ -44,6 +44,10 @@ env/
 # Jupyter Notebooks
 .ipynb_checkpoints
 
+# Typescript incremental build info
+*.tsbuildinfo
+frontend/tsconfig.app.tsbuildinfo
+
 # Datasets and ML Models
 data/raw/
 data/processed/
@@ -53,7 +57,10 @@ data/satellite data and more/
 new data/
 new_data/
 *.csv
-*.json
+reports/*.json
+reports/lighthouse_*.json
+reports/lh_ab_*.json
+data/meta/*.json
 *.joblib
 *.cbm
 *.pdf

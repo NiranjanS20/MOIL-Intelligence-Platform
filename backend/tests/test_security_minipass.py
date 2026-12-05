@@ -48,7 +48,35 @@ def test_login_sets_cache_control_no_store(client):
 
 
 def test_default_jwt_secret_fails_closed_outside_local():
-    # ENV=local (default) permits dev secret
+    # Default Settings (no ENV arg, no .env override) must default to production & fail closed
+    with pytest.raises(ValueError, match="JWT_SECRET"):
+        Settings(_env_file=None)
+
+    # Subprocess verification: clean process with ENV unset + default JWT_SECRET fails startup, ENV=local succeeds
+    import subprocess, sys
+    backend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    base_env = {k: v for k, v in os.environ.items() if k not in ("ENV", "JWT_SECRET")}
+    fail_proc = subprocess.run(
+        [sys.executable, "-c", "from app.core.config import Settings; Settings(_env_file=None)"],
+        cwd=backend_dir,
+        env=base_env,
+        capture_output=True,
+        text=True,
+    )
+    assert fail_proc.returncode != 0
+    assert "JWT_SECRET" in (fail_proc.stderr + fail_proc.stdout)
+
+    ok_env = dict(base_env, ENV="local")
+    ok_proc = subprocess.run(
+        [sys.executable, "-c", "from app.core.config import Settings; s = Settings(_env_file=None); assert s.ENV == 'local'"],
+        cwd=backend_dir,
+        env=ok_env,
+        capture_output=True,
+        text=True,
+    )
+    assert ok_proc.returncode == 0, ok_proc.stderr
+
+    # ENV=local permits dev secret
     local_cfg = Settings(ENV="local", JWT_SECRET=DEFAULT_DEV_JWT_SECRET)
     assert local_cfg.JWT_SECRET == DEFAULT_DEV_JWT_SECRET
 
