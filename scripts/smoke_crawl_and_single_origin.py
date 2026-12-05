@@ -334,9 +334,101 @@ def grep_leftover_asset_names():
     print("=" * 94)
 
 
+def verify_api_contracts_and_report_ui(admin_tok: str, sm_tok: str, iv_tok: str):
+    print("\n" + "=" * 94)
+    print("4. HEALTH METADATA, RBAC API MATRIX (/model-predict, /gemini-interpret) & REPORT UI FLOW")
+    print("=" * 94)
+
+    # A. /api/v1/health exposes git_sha and build_time
+    r_health = httpx.get(f"{BASE_URL}/api/v1/health", timeout=5.0)
+    assert r_health.status_code == 200, f"/health returned {r_health.status_code}"
+    hdata = r_health.json()
+    assert hdata.get("status") == "ok" and hdata.get("models_loaded") and hdata.get("data_loaded"), hdata
+    assert hdata.get("git_sha") and hdata["git_sha"] != "unknown", f"Missing git_sha: {hdata}"
+    assert hdata.get("build_time") and hdata["build_time"] != "unbuilt", f"Missing build_time: {hdata}"
+    print(f"  OK  GET /api/v1/health -> git_sha={hdata['git_sha']} build_time={hdata['build_time']}")
+
+    # B. /model-predict and /gemini-interpret RBAC matrix (401 unauth, 200 admin/site_manager, 403 industry_viewer)
+    predict_payload = {"latitude": 21.55, "longitude": 79.70}
+    gemini_payload = {
+        "latitude": 21.55,
+        "longitude": 79.70,
+        "site_name": "Dongri Buzurg Pit",
+        "peak_grade_pct": 46.2,
+        "seam_center_m": 45,
+        "overburden_m": 18,
+        "boreholes": [{"id": "BH-1", "dist": 120.0, "depth": 52.0, "dip": 34.0}],
+    }
+    cases = [
+        ("/api/v1/prospectivity/model-predict", predict_payload),
+        ("/api/v1/mines/model-predict", predict_payload),
+        ("/api/v1/prospectivity/gemini-interpret", gemini_payload),
+        ("/api/v1/mines/gemini-interpret", gemini_payload),
+    ]
+    role_expectations = [
+        ("unauth", None, 401),
+        ("admin", admin_tok, 200),
+        ("site_manager", sm_tok, 200),
+        ("industry_viewer", iv_tok, 403),
+    ]
+    for path, body in cases:
+        statuses = {}
+        for rname, tok, expected in role_expectations:
+            headers = {"Authorization": f"Bearer {tok}"} if tok else {}
+            resp = httpx.post(f"{BASE_URL}{path}", json=body, headers=headers, timeout=15.0)
+            assert resp.status_code == expected, f"{path} for {rname}: expected {expected}, got {resp.status_code} ({resp.text[:200]})"
+            statuses[rname] = resp.status_code
+        print(f"  OK  POST {path:<40} -> {statuses}")
+
+    # C. Authenticated UI report triggers -> 503 clean banner ("unavailable in demo mode"), no alerts/pageerrors
+    report_targets = [
+        ("admin-cc", admin_tok, f"{BASE_URL}/?route=admin-control-center", "button:has-text('Reports & Dossiers')", "button:has-text('Generate Live Report')"),
+        ("site_manager-ws", sm_tok, f"{BASE_URL}/?route=workspace/dongri-buzurg", None, "button:has-text('Generate Report')"),
+        ("industry_viewer", iv_tok, f"{BASE_URL}/?route=industry-viewer", None, "button:has-text('Generate Report')"),
+    ]
+    with sync_playwright() as p:
+        browser = p.chromium.launch(channel="chrome", headless=True)
+        for label, tok, url, pre_click_sel, btn_sel in report_targets:
+            ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+            page = ctx.new_page()
+            dialogs = []
+            page_errs = []
+            unexpected_console = []
+            page.on("dialog", lambda d: (dialogs.append(d.message), d.dismiss()))
+            page.on("pageerror", lambda exc: page_errs.append(str(exc)))
+            page.on("console", lambda m: (
+                unexpected_console.append(m.text)
+                if m.type == "error" and "503 (Service Unavailable)" not in m.text else None
+            ))
+            page.add_init_script(f"localStorage.setItem('moil_auth_token', '{tok}');")
+            page.goto(url, wait_until="domcontentloaded", timeout=30000)
+            page.wait_for_timeout(800)
+            if pre_click_sel:
+                page.locator(pre_click_sel).first.click()
+                page.wait_for_timeout(400)
+            with page.expect_response(lambda r: "/api/v1/reports/" in r.url and r.request.method == "POST", timeout=15000) as resp_info:
+                page.locator(btn_sel).first.click()
+            resp_obj = resp_info.value
+            assert resp_obj.status == 503, f"[{label}] Expected 503 when PostgreSQL unavailable, got {resp_obj.status}"
+            banner = page.locator("[data-testid='report-status-banner']").first
+            banner.wait_for(state="visible", timeout=5000)
+            banner_txt = (banner.text_content() or "").strip()
+            assert "unavailable in demo mode" in banner_txt.lower(), f"[{label}] Unexpected banner text: {banner_txt}"
+            assert not dialogs, f"[{label}] Native alert/confirm opened unexpectedly: {dialogs}"
+            assert not page_errs, f"[{label}] Page errors: {page_errs}"
+            assert not unexpected_console, f"[{label}] Unexpected console errors: {unexpected_console}"
+            print(f"  OK  UI Report Trigger [{label:<15}] -> HTTP {resp_obj.status} | banner='{banner_txt}'")
+            ctx.close()
+        browser.close()
+    print("=" * 94)
+
+
 if __name__ == "__main__":
     tok = login_token("admin", "admin123")
+    sm_tok = login_token("sitemanager", "site123")
+    iv_tok = login_token("industry", "industry123")
     measure_single_origin_cold_select(tok)
     icons = get_subset_icon_names()
     run_smoke_crawl(icons)
     grep_leftover_asset_names()
+    verify_api_contracts_and_report_ui(tok, sm_tok, iv_tok)
