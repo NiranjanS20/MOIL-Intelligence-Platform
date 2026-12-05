@@ -1,5 +1,5 @@
 import pandas as pd
-from typing import Dict, Any
+from typing import Dict
 from app.services.data_registry import data_registry
 from app.schemas.responses import MineWorkspaceData
 

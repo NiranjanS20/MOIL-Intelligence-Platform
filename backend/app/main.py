@@ -59,6 +59,9 @@ async def lifespan(app: FastAPI):
     from app.services.workspace_service import precompute_workspace_data
     precompute_workspace_data()
 
+    from app.db.session import check_reports_available
+    await check_reports_available()
+
     if settings.WEATHER_ENABLED:
         app.state.weather_task = asyncio.create_task(weather_background_loop())
         logger.info("[WEATHER] Background fetch task scheduled (WEATHER_ENABLED=True).")

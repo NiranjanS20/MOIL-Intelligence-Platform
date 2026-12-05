@@ -5,6 +5,7 @@ from functools import lru_cache
 from fastapi import APIRouter
 
 from app.core.config import settings
+from app.db.session import check_reports_available
 from app.services.model_registry import model_registry
 from app.services.data_registry import data_registry
 
@@ -40,11 +41,13 @@ def get_build_time() -> str:
 
 
 @router.get("/health")
-def health_check():
+async def health_check():
+    reports_available = await check_reports_available()
     return {
         "status": "ok",
         "models_loaded": model_registry.is_loaded,
         "data_loaded": data_registry.is_loaded,
+        "reports_available": reports_available,
         "git_sha": get_git_sha(),
         "build_time": get_build_time(),
     }

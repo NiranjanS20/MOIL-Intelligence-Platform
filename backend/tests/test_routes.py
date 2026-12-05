@@ -1,4 +1,3 @@
-import pytest
 from fastapi.testclient import TestClient
 from app.main import app
 from app.core.security import generate_demo_token
@@ -14,8 +13,53 @@ def test_health_check():
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "ok"
+    assert isinstance(body.get("reports_available"), bool)
     assert isinstance(body.get("git_sha"), str) and len(body["git_sha"]) > 0
     assert isinstance(body.get("build_time"), str) and len(body["build_time"]) > 0
+
+
+def test_health_reports_available_cached_probe(monkeypatch):
+    from app.db import session as db_session
+
+    calls = {"count": 0}
+
+    class _OkSession:
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+        async def execute(self, stmt):
+            calls["count"] += 1
+            return None
+
+    class _FailSession:
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+        async def execute(self, stmt):
+            calls["count"] += 1
+            raise OSError("db offline")
+
+    try:
+        db_session._reports_probe_cache = None
+        monkeypatch.setattr(db_session, "AsyncSessionLocal", lambda: _OkSession())
+        for _ in range(5):
+            r = client.get("/api/v1/health")
+            assert r.status_code == 200
+            assert r.json()["reports_available"] is True
+        assert calls["count"] == 1
+
+        calls["count"] = 0
+        db_session._reports_probe_cache = None
+        monkeypatch.setattr(db_session, "AsyncSessionLocal", lambda: _FailSession())
+        for _ in range(5):
+            r = client.get("/api/v1/health")
+            assert r.status_code == 200
+            assert r.json()["reports_available"] is False
+        assert calls["count"] == 1
+    finally:
+        db_session._reports_probe_cache = None
 
 # LOGIN TESTS
 def test_admin_login():

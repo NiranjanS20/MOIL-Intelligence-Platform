@@ -1,4 +1,3 @@
-import pytest
 from app.services.whatif_service import simulate_whatif
 
 def test_directionality_equipment_uptime():
