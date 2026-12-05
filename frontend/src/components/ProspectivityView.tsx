@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import Silk from './ui/Silk';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { apiGet } from '../services/apiClient';
-import MapLibreProspectivityCanvas, { SelectedLocationPoint } from './MapLibreProspectivityCanvas';
-import CrossSectionDrawer from './CrossSectionDrawer';
+import type { SelectedLocationPoint } from './MapLibreProspectivityCanvas';
 import { getMineBoundary, computePointProspectivity } from '../lib/prospectivityMapConfig';
+
+const Silk = lazy(() => import('./ui/Silk'));
+const MapLibreProspectivityCanvas = lazy(() => import('./MapLibreProspectivityCanvas'));
+const CrossSectionDrawer = lazy(() => import('./CrossSectionDrawer'));
 
 interface ProspectivityViewProps {
   isDark?: boolean;
@@ -262,14 +264,16 @@ export const ProspectivityView: React.FC<ProspectivityViewProps> = ({
       {/* ========================================================================= */}
       <div className={`p-6 sm:p-8 rounded-2xl border ${cardBg} relative overflow-hidden shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6`}>
         <div className="absolute inset-0 pointer-events-none opacity-40 mix-blend-screen">
-          <Silk
-            speed={5}
-            scale={1.2}
-            color={isDark ? "#0E7C7B" : "#002452"}
-            noiseIntensity={1.5}
-            rotation={0.2}
-            lightMode={!isDark}
-          />
+          <Suspense fallback={null}>
+            <Silk
+              speed={5}
+              scale={1.2}
+              color={isDark ? "#0E7C7B" : "#002452"}
+              noiseIntensity={1.5}
+              rotation={0.2}
+              lightMode={!isDark}
+            />
+          </Suspense>
         </div>
 
         <div className="relative z-10 space-y-2">
@@ -419,35 +423,36 @@ export const ProspectivityView: React.FC<ProspectivityViewProps> = ({
             </div>
 
             {/* Map Body: Unified Interactive MapLibre GIS */}
-            <MapLibreProspectivityCanvas
-              selectedMineName={selectedMineName}
-              isDark={isDark}
-              crossSectionActive={crossSectionDrawerOpen}
-              onToggleCrossSection={() => {
-                const nextOpen = !crossSectionDrawerOpen;
-                setCrossSectionDrawerOpen(nextOpen);
-                if (nextOpen && !crossSectionPoint) {
-                  const mine = getMineBoundary(selectedMineName);
-                  const estimate = computePointProspectivity(mine.center[1], mine.center[0], mine);
-                  setCrossSectionPoint({
-                    lat: mine.center[1],
-                    lng: mine.center[0],
-                    siteName: mine.name,
-                    zoneName: 'Main High-Grade Reef',
-                    grade: estimate.gradePct,
-                    gradeDisplay: estimate.gradeDisplay,
-                    confidence: estimate.confidencePct,
-                    confidenceBand: estimate.confidenceBand,
-                    gradeTier: estimate.gradeTier,
-                    formation: estimate.formation,
-                    lithology: estimate.lithology,
-                    estTonnage: estimate.estTonnage,
-                    reserveCategory: estimate.reserveCategory,
-                  });
-                }
-              }}
-              selectedPoint={crossSectionPoint}
-              onSelectPoint={(pt) => {
+            <Suspense fallback={<div className="h-[520px] w-full animate-pulse rounded-b-xl bg-slate-900/40" />}>
+              <MapLibreProspectivityCanvas
+                selectedMineName={selectedMineName}
+                isDark={isDark}
+                crossSectionActive={crossSectionDrawerOpen}
+                onToggleCrossSection={() => {
+                  const nextOpen = !crossSectionDrawerOpen;
+                  setCrossSectionDrawerOpen(nextOpen);
+                  if (nextOpen && !crossSectionPoint) {
+                    const mine = getMineBoundary(selectedMineName);
+                    const estimate = computePointProspectivity(mine.center[1], mine.center[0], mine);
+                    setCrossSectionPoint({
+                      lat: mine.center[1],
+                      lng: mine.center[0],
+                      siteName: mine.name,
+                      zoneName: 'Main High-Grade Reef',
+                      grade: estimate.gradePct,
+                      gradeDisplay: estimate.gradeDisplay,
+                      confidence: estimate.confidencePct,
+                      confidenceBand: estimate.confidenceBand,
+                      gradeTier: estimate.gradeTier,
+                      formation: estimate.formation,
+                      lithology: estimate.lithology,
+                      estTonnage: estimate.estTonnage,
+                      reserveCategory: estimate.reserveCategory,
+                    });
+                  }
+                }}
+                selectedPoint={crossSectionPoint}
+                onSelectPoint={(pt) => {
                 if (!pt || pt.grade === undefined) {
                   setCrossSectionPoint(null);
                   return;
@@ -466,7 +471,8 @@ export const ProspectivityView: React.FC<ProspectivityViewProps> = ({
                     : 'Infill exploratory core drilling & blending cycle scheduled',
                 }));
               }}
-            />
+              />
+            </Suspense>
           </div>
 
           {/* ========================================================================= */}
@@ -775,7 +781,7 @@ export const ProspectivityView: React.FC<ProspectivityViewProps> = ({
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className={`w-full text-left text-sm ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
               <thead>
                 <tr className={`border-b text-[10px] font-black uppercase tracking-wider ${borderDivider} ${
                   isDark ? textMuted : 'bg-slate-100 text-slate-700'
@@ -930,15 +936,19 @@ export const ProspectivityView: React.FC<ProspectivityViewProps> = ({
         )}
       </div>
 
-      {/* Subsurface 2D Cross-Section Slide-Up Drawer */}
-      <CrossSectionDrawer
-        isOpen={crossSectionDrawerOpen}
-        onClose={() => {
-          setCrossSectionDrawerOpen(false);
-        }}
-        point={crossSectionPoint}
-        isDark={isDark}
-      />
+      {/* Subsurface 2D Cross-Section Slide-Up Drawer (Plotly lazy-loaded on open) */}
+      {crossSectionDrawerOpen && (
+        <Suspense fallback={null}>
+          <CrossSectionDrawer
+            isOpen={crossSectionDrawerOpen}
+            onClose={() => {
+              setCrossSectionDrawerOpen(false);
+            }}
+            point={crossSectionPoint}
+            isDark={isDark}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, lazy, Suspense } from 'react';
 import { ShaderCard } from './ui/ShaderCard';
-import ColorBends from './ui/ColorBends';
+
+const ColorBends = lazy(() => import('./ui/ColorBends'));
 
 interface PortfolioViewProps {
   isDark?: boolean;
@@ -283,21 +284,23 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
       }`}>
         {/* React Bits Interactive ColorBends WebGL Background */}
         <div className="absolute inset-0 z-0 pointer-events-none">
-          <ColorBends
-            colors={["#0E7C7B", "#001433", "#FEA619", "#00d2ff"]}
-            rotation={45}
-            speed={0.15}
-            scale={1.2}
-            frequency={1}
-            warpStrength={1.2}
-            mouseInfluence={1}
-            noise={0.1}
-            parallax={0.4}
-            iterations={2}
-            intensity={1.3}
-            bandWidth={6}
-            transparent={true}
-          />
+          <Suspense fallback={null}>
+            <ColorBends
+              colors={["#0E7C7B", "#001433", "#FEA619", "#00d2ff"]}
+              rotation={45}
+              speed={0.15}
+              scale={1.2}
+              frequency={1}
+              warpStrength={1.2}
+              mouseInfluence={1}
+              noise={0.1}
+              parallax={0.4}
+              iterations={2}
+              intensity={1.3}
+              bandWidth={6}
+              transparent={true}
+            />
+          </Suspense>
         </div>
 
         {/* Subtle Vignette Overlay for Text Contrast */}
@@ -876,7 +879,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
 
         <div className={`rounded-xl border overflow-hidden ${cardBg}`}>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
+            <table className={`w-full text-left text-xs border-collapse ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
               <thead>
                 <tr className={`border-b ${borderDivider} ${
                   isDark ? nestedBg : 'bg-slate-100 text-slate-700 font-black'

@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect, useRef } from 'react';
 import Plotly from 'plotly.js-dist-min';
 import { X, Activity, Sparkles, Loader2, Compass, Layers } from 'lucide-react';
+import { getAuthHeader } from '../services/authService';
 
 interface CrossSectionDrawerProps {
   isOpen: boolean;
@@ -205,18 +206,24 @@ export default function CrossSectionDrawer({ isOpen, onClose, point, isDark = tr
         boreholes: gridData.boreholes,
       };
 
-      // Try backend direct port 8000 first, fallback to relative proxy
+      const apiBase = import.meta.env.VITE_API_BASE_URL || '/api/v1';
       let res: Response;
       try {
-        res = await fetch('http://localhost:8000/api/v1/prospectivity/gemini-interpret', {
+        res = await fetch(`${apiBase}/prospectivity/gemini-interpret`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...getAuthHeader(),
+          },
           body: JSON.stringify(payload),
         });
       } catch {
         res = await fetch('/api/v1/prospectivity/gemini-interpret', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...getAuthHeader(),
+          },
           body: JSON.stringify(payload),
         });
       }
@@ -226,7 +233,7 @@ export default function CrossSectionDrawer({ isOpen, onClose, point, isDark = tr
       }
       const data = await res.json();
       setAiReport(data.interpretation || 'No interpretation generated.');
-      setAiSource(data.source || 'Google Gemini Pro / MOIL Geological Engine');
+      setAiSource(data.source || 'MOIL Central Geological Engine (Deterministic Sausar Model)');
     } catch {
       // Domain-expert geological synthesis fallback ensuring 100% demo uptime
       const bhSummary = gridData.boreholes.map((b) => `${b.id}: ${b.depth}m @ ${b.dip}°`).join(', ');
@@ -402,7 +409,9 @@ export default function CrossSectionDrawer({ isOpen, onClose, point, isDark = tr
               <div className="flex items-center gap-2">
                 <Sparkles size={16} className="text-teal-400 animate-pulse" />
                 <h4 className="font-headline font-black text-sm text-teal-300 uppercase tracking-wider">
-                  Gemini Geological Interpretation & DGMS/IBM Compliance Brief
+                  {aiSource?.toLowerCase().includes('gemini')
+                    ? 'Gemini Geological Interpretation & DGMS/IBM Compliance Brief'
+                    : 'MOIL Geological Engine Interpretation & DGMS/IBM Compliance Brief'}
                 </h4>
               </div>
               {aiSource && (

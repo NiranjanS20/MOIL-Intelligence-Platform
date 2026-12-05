@@ -557,7 +557,7 @@ export const MineProspectivityIntelligence: React.FC<Props> = ({ isDark = false 
           <p className={`text-xs mt-0.5 ${ts}`}>Formula: final = min(base + Tier-3 boost &minus; name-mismatch penalty, 95%)</p>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className={`w-full text-xs ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
             <thead>
               <tr className={isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-50 text-slate-600'}>
                 {['#','Mine','State','Type','Base T1/T2','Adjustment','Confidence','Grade %','Reserves MT','Tier'].map(h => (

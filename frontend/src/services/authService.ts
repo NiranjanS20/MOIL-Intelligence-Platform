@@ -1,5 +1,8 @@
 // authService.ts — handles login API call and JWT storage
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
+const API_BASE =
+  import.meta.env.VITE_API_BASE_URL ||
+  import.meta.env.VITE_API_URL ||
+  '/api/v1';
 const TOKEN_KEY = 'moil_auth_token';
 
 export interface AuthUser {
@@ -43,6 +46,10 @@ export async function loginUser(username: string, password: string): Promise<Aut
   const data: LoginResponse = await res.json();
   localStorage.setItem(TOKEN_KEY, data.token);
 
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('auth:login'));
+  }
+
   const payload = decodeJwtPayload(data.token);
   if (!payload) throw new Error('Invalid token received from server');
 
@@ -63,6 +70,9 @@ export function getStoredUser(): AuthUser | null {
   // Check expiry
   if (payload.exp && Date.now() / 1000 > payload.exp) {
     localStorage.removeItem(TOKEN_KEY);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('auth:logout'));
+    }
     return null;
   }
   return payload;
@@ -70,6 +80,9 @@ export function getStoredUser(): AuthUser | null {
 
 export function logoutUser(): void {
   localStorage.removeItem(TOKEN_KEY);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('auth:logout'));
+  }
 }
 
 /** Returns the Authorization header value for API calls. */

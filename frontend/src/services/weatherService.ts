@@ -1,6 +1,10 @@
 // ==============================================================================
-// MOIL Weather Telemetry Service - Real OpenWeather API Integration
+// MOIL Weather Telemetry Service - Backend Proxy with Last-Known-Good (LKG)
+// All OpenWeatherMap upstream calls happen strictly on the backend.
+// No API keys or direct api.openweathermap.org calls exist in the browser bundle.
 // ==============================================================================
+
+import { apiGetRaw } from './apiClient';
 
 export interface LiveWeatherData {
   temp: number; // in °C
@@ -12,7 +16,10 @@ export interface LiveWeatherData {
   windSpeedKmh: number;
   city: string;
   isLive: boolean;
+  stale?: boolean;
+  source?: string;
   lastUpdated: string;
+  as_of?: string;
 }
 
 // Fallback baseline for Dongri Buzurg (Bhandara District, Maharashtra)
@@ -26,67 +33,38 @@ const FALLBACK_DONGRI_WEATHER: LiveWeatherData = {
   windSpeedKmh: 14.5,
   city: 'Bhandara (Dongri Buzurg)',
   isLive: false,
+  stale: true,
+  source: 'MOIL Station Baseline (Offline)',
   lastUpdated: 'Fallback Baseline (Offline)',
 };
 
 /**
- * Fetch real-time weather from OpenWeatherMap API using coordinates
- * Dongri Buzurg: Lat 21.554, Lng 79.702
+ * Fetch real-time weather via backend proxy endpoint (/api/v1/weather/{mineId}),
+ * which handles upstream OpenWeatherMap requests + Last-Known-Good (LKG) caching.
  */
 export async function fetchLiveMineWeather(
   lat: number = 21.554,
   lon: number = 79.702,
-  mineName: string = 'Dongri Buzurg'
+  mineName: string = 'Dongri Buzurg',
+  mineId: string = 'dongri-buzurg'
 ): Promise<LiveWeatherData> {
-  const apiKey = import.meta.env.VITE_OPENWEATHER_API_KEY as string | undefined;
-
-  if (!apiKey || !apiKey.trim()) {
-    console.info('[MOIL Weather] VITE_OPENWEATHER_API_KEY is not set. Using baseline.');
-    return {
-      ...FALLBACK_DONGRI_WEATHER,
-      city: `${mineName} Station`,
-    };
-  }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 4000);
 
   try {
-    const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey.trim()}&units=metric`;
-    const response = await fetch(url);
-
-    if (!response.ok) {
-      console.warn(`[MOIL Weather] OpenWeather returned status ${response.status}. Falling back.`);
-      return {
-        ...FALLBACK_DONGRI_WEATHER,
-        city: `${mineName} Station (Cached)`,
-      };
-    }
-
-    const data = await response.json();
-
-    const rain1h = data.rain ? data.rain['1h'] || data.rain['3h'] || 0 : 0;
-    const now = new Date();
-    const timeString = now.toLocaleTimeString('en-IN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    });
-
-    return {
-      temp: Math.round(data.main.temp * 10) / 10,
-      feelsLike: Math.round(data.main.feels_like * 10) / 10,
-      humidity: data.main.humidity,
-      rainfallMm: Math.round(rain1h * 10) / 10,
-      weatherCondition: data.weather[0]?.main || 'Clear',
-      weatherIcon: data.weather[0]?.icon || '01d',
-      windSpeedKmh: Math.round((data.wind?.speed || 0) * 3.6),
-      city: `${data.name || mineName} Station`,
-      isLive: true,
-      lastUpdated: `Live Stream • ${timeString} IST`,
-    };
+    const query = `lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&mine_name=${encodeURIComponent(mineName)}`;
+    const data = await apiGetRaw<LiveWeatherData>(
+      `/weather/${encodeURIComponent(mineId)}?${query}`,
+      controller.signal
+    );
+    return data;
   } catch (err) {
-    console.error('[MOIL Weather] Error fetching live weather:', err);
+    console.warn('[MOIL Weather] Backend weather endpoint unreachable, using offline baseline:', err);
     return {
       ...FALLBACK_DONGRI_WEATHER,
       city: `${mineName} Station`,
     };
+  } finally {
+    clearTimeout(timeout);
   }
 }

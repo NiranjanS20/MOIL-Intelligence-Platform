@@ -1,19 +1,36 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { type PortalRoute } from './Navbar';
 import { fetchLiveMineWeather, type LiveWeatherData } from '../services/weatherService';
-import { ProductionForecastEChart } from './ProductionForecastEChart';
-import { FeatureImportanceEChart } from './FeatureImportanceEChart';
-import { BlastingDelayHistogramEChart } from './BlastingDelayHistogramEChart';
-import { SiteProductionPulseEChart } from './SiteProductionPulseEChart';
-import { PortfolioView } from './PortfolioView';
 import { ShaderCard } from './ui/ShaderCard';
-import Beams from './ui/Beams';
 import { ThemeToggleSwitch } from './ui/ThemeToggleSwitch';
-import { CustomerView } from './CustomerView';
-import { ProspectivityView } from './ProspectivityView';
 import { RecentActivityCard } from './RecentActivityCard';
-import { WhatIfSimulator } from './WhatIfSimulator';
 import { PORTFOLIO_MINE_PROFILES } from '../data/portfolioData';
+
+const ProductionForecastEChart = lazy(() =>
+  import('./ProductionForecastEChart').then((m) => ({ default: m.ProductionForecastEChart }))
+);
+const FeatureImportanceEChart = lazy(() =>
+  import('./FeatureImportanceEChart').then((m) => ({ default: m.FeatureImportanceEChart }))
+);
+const BlastingDelayHistogramEChart = lazy(() =>
+  import('./BlastingDelayHistogramEChart').then((m) => ({ default: m.BlastingDelayHistogramEChart }))
+);
+const SiteProductionPulseEChart = lazy(() =>
+  import('./SiteProductionPulseEChart').then((m) => ({ default: m.SiteProductionPulseEChart }))
+);
+const PortfolioView = lazy(() =>
+  import('./PortfolioView').then((m) => ({ default: m.PortfolioView }))
+);
+const Beams = lazy(() => import('./ui/Beams'));
+const CustomerView = lazy(() =>
+  import('./CustomerView').then((m) => ({ default: m.CustomerView }))
+);
+const ProspectivityView = lazy(() =>
+  import('./ProspectivityView').then((m) => ({ default: m.ProspectivityView }))
+);
+const WhatIfSimulator = lazy(() =>
+  import('./WhatIfSimulator').then((m) => ({ default: m.WhatIfSimulator }))
+);
 
 // Fallback lookup with old schema mapping
 const getMineProductionProfile = (id: string) => {
@@ -186,14 +203,17 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                   isMonsoon: ['Jun', 'Jul', 'Aug', 'Sep'].some(m => String(mt.month).includes(m))
                 }))
               : localFallback.monthlyTrend,
-            featureImportance: (data.riskContributors && data.riskContributors.length > 0)
-              ? data.riskContributors.map((rc: any, idx: number) => ({
-                  feature: rc.factor,
-                  weightPct: rc.importancePct,
-                  category: String(rc.factor || '').toLowerCase().includes('rain') || String(rc.factor || '').toLowerCase().includes('water') ? 'Environmental' : 'Operational',
-                  color: ['#3B82F6', '#10B981', '#06B6D4', '#F59E0B', '#8B5CF6'][idx % 5]
-                }))
-              : localFallback.featureImportance,
+            featureImportance:
+              userRole === 'admin'
+                ? (data.riskContributors && data.riskContributors.length > 0)
+                  ? data.riskContributors.map((rc: any, idx: number) => ({
+                      feature: rc.factor,
+                      weightPct: rc.importancePct,
+                      category: String(rc.factor || '').toLowerCase().includes('rain') || String(rc.factor || '').toLowerCase().includes('water') ? 'Environmental' : 'Operational',
+                      color: ['#3B82F6', '#10B981', '#06B6D4', '#F59E0B', '#8B5CF6'][idx % 5]
+                    }))
+                  : localFallback.featureImportance
+                : [],
             environmentalFactors: localFallback.environmentalFactors || {
               rainfallPct: 70,
               rainfallMm: 45,
@@ -557,7 +577,7 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
     const boundary = MINE_BOUNDARIES[normId] || MINE_BOUNDARIES['dongri-buzurg'];
     const lat = boundary?.center[1] ?? 21.554;
     const lng = boundary?.center[0] ?? 79.702;
-    fetchLiveMineWeather(lat, lng, mineProfile.mineName).then((data) => {
+    fetchLiveMineWeather(lat, lng, mineProfile.mineName, normId).then((data) => {
       setLiveWeather(data);
     });
   }, [selectedMineId, mineProfile.mineName]);
@@ -1833,18 +1853,20 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
             >
               {/* React Bits Interactive WebGL Beams Background */}
               <div className="absolute inset-0 z-0 pointer-events-none">
-                <Beams
-                  beamWidth={3.5}
-                  beamHeight={25}
-                  beamNumber={8}
-                  lightColor="#FFC107"
-                  beamColor="#185a9d"
-                  backgroundColor="#020914"
-                  speed={1.5}
-                  noiseIntensity={1.2}
-                  scale={0.22}
-                  rotation={20}
-                />
+                <Suspense fallback={null}>
+                  <Beams
+                    beamWidth={3.5}
+                    beamHeight={25}
+                    beamNumber={8}
+                    lightColor="#FFC107"
+                    beamColor="#185a9d"
+                    backgroundColor="#020914"
+                    speed={1.5}
+                    noiseIntensity={1.2}
+                    scale={0.22}
+                    rotation={20}
+                  />
+                </Suspense>
               </div>
 
               {/* Light Overlay Tint for Maximum Background Beam Visibility & High Text Contrast */}
@@ -1918,7 +1940,7 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                       isDark ? 'opacity-40 mix-blend-screen' : 'opacity-55 mix-blend-multiply'
                     }`}
                     style={{
-                      backgroundImage: `url('/assets/status_editorial_collage.jpg')`,
+                      backgroundImage: `url('/assets/status_editorial_collage.webp')`,
                     }}
                   />
 
@@ -2417,8 +2439,10 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                     {/* Topographic Landscape Background with smooth gradient wash */}
                     <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
                       <img
-                        src="/assets/mine_environment_landscape.jpg"
+                        src="/assets/mine_environment_landscape.webp"
                         alt="Topographic Mine Landscape"
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover object-bottom opacity-85 transition-transform duration-700 group-hover:scale-105"
                       />
                       <div
@@ -2441,10 +2465,22 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                           <span className="material-symbols-outlined text-[#0E7C7B] text-base">thermostat</span>
                           ENVIRONMENTAL CONDITIONS
                         </h2>
-                        <span className="text-[10px] font-mono uppercase font-bold flex items-center gap-1.5 text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                          <span>{liveWeather?.lastUpdated || 'LIVE STREAM • OPENWEATHER API'}</span>
-                        </span>
+                        {liveWeather?.isLive ? (
+                          <span className="text-[10px] font-mono uppercase font-bold flex items-center gap-1.5 text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                            <span>{liveWeather.lastUpdated || 'LIVE STREAM • OPENWEATHER API'}</span>
+                          </span>
+                        ) : (
+                          <span
+                            title="Upstream live weather is unavailable or stale; displaying station baseline telemetry."
+                            className="text-[10px] font-mono uppercase font-bold flex items-center gap-1.5 text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/30"
+                          >
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                            <span>
+                              {liveWeather?.lastUpdated || 'OFFLINE BASELINE • STATION FALLBACK'}
+                            </span>
+                          </span>
+                        )}
                       </div>
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
@@ -2587,7 +2623,7 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                 <div
                   className="absolute inset-0 bg-cover bg-center transition-transform duration-700 ease-out group-hover:scale-105"
                   style={{
-                    backgroundImage: `url('/assets/site_profile_mine_bg.jpg')`,
+                    backgroundImage: `url('/assets/site_profile_mine_bg.webp')`,
                   }}
                 />
 
@@ -2976,11 +3012,13 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
 
               {/* SECTION 4: INTERACTIVE PRODUCTION PULSE & COMPLIANCE RADAR VISUALIZER */}
               <div className={`p-6 sm:p-7 rounded-3xl border space-y-6 ${cardBg}`}>
-                <SiteProductionPulseEChart
-                  themeMode={themeMode}
-                  selectedMineId={selectedMineId}
-                  mineName={mineProfile.mineName}
-                />
+                <Suspense fallback={<div className="h-[320px] animate-pulse rounded-xl bg-slate-700/20" />}>
+                  <SiteProductionPulseEChart
+                    themeMode={themeMode}
+                    selectedMineId={selectedMineId}
+                    mineName={mineProfile.mineName}
+                  />
+                </Suspense>
               </div>
 
               {/* SECTION 5: SITE-SPECIFIC RISKS WITH SEVERITY (RISK MATRIX & THREAT REGISTER) */}
@@ -3265,12 +3303,14 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
           {/* ========================================================================= */}
           {activeTab === 'prospectivity' && (
             <div className="space-y-8 animate-in fade-in duration-300">
-              <ProspectivityView
-                isDark={isDark}
-                selectedMineName={normSelectedMineId}
-                onSendToForecast={() => setActiveTab('production-forecast')}
-                onNavigateToTab={(tab) => setActiveTab(tab as OverviewTab)}
-              />
+              <Suspense fallback={<div className="h-[520px] animate-pulse rounded-2xl bg-slate-700/20" />}>
+                <ProspectivityView
+                  isDark={isDark}
+                  selectedMineName={normSelectedMineId}
+                  onSendToForecast={() => setActiveTab('production-forecast')}
+                  onNavigateToTab={(tab) => setActiveTab(tab as OverviewTab)}
+                />
+              </Suspense>
             </div>
           )}
 
@@ -3433,11 +3473,13 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                 </div>
 
                 {/* Apache ECharts Instance */}
-                <ProductionForecastEChart
-                  data={mineProfile.monthlyTrend}
-                  mineName={mineProfile.mineName}
-                  themeMode={themeMode}
-                />
+                <Suspense fallback={<div className="h-[340px] animate-pulse rounded-xl bg-slate-700/20" />}>
+                  <ProductionForecastEChart
+                    data={mineProfile.monthlyTrend}
+                    mineName={mineProfile.mineName}
+                    themeMode={themeMode}
+                  />
+                </Suspense>
               </div>
 
               {/* SHORTFALL WARNING BANNER */}
@@ -3484,10 +3526,29 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                       ATTRIBUTION WEIGHTS
                     </span>
                   </div>
-                  <FeatureImportanceEChart
-                    features={mineProfile.featureImportance}
-                    themeMode={themeMode}
-                  />
+                  {userRole === 'admin' ? (
+                    <Suspense fallback={<div className="h-[260px] animate-pulse rounded-xl bg-slate-700/20" />}>
+                      <FeatureImportanceEChart
+                        features={mineProfile.featureImportance}
+                        themeMode={themeMode}
+                      />
+                    </Suspense>
+                  ) : (
+                    <div
+                      data-testid="shap-restricted-state"
+                      className={`p-6 rounded-xl border border-dashed flex flex-col items-center justify-center text-center gap-2 min-h-[220px] ${
+                        isDark ? 'bg-[#14171C] border-amber-500/30 text-slate-300' : 'bg-amber-50/60 border-amber-300 text-slate-700'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-amber-500 text-3xl">lock</span>
+                      <span className={`font-headline font-black text-xs uppercase tracking-wider ${textPrimary}`}>
+                        Restricted — Admin Access Required
+                      </span>
+                      <p className={`text-xs max-w-sm ${textMuted}`}>
+                        SHAP feature attribution weights are restricted for your role ({userRole}) and projected out server-side.
+                      </p>
+                    </div>
+                  )}
                 </div>
 
                 {/* ENVIRONMENTAL & OPERATIONAL FACTORS */}
@@ -3558,13 +3619,15 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
           {/* TAB: WHAT-IF SIMULATOR */}
           {/* ========================================================================= */}
           {activeTab === 'what-if' && (
-            <WhatIfSimulator 
-              mineId={selectedMineId}
-              mineName={mineProfile.mineName}
-              miningMethod={(mineProfile?.type || 'opencast').toLowerCase().includes('open') ? 'opencast' : 'underground'}
-              themeMode={themeMode}
-              userRole={userRole}
-            />
+            <Suspense fallback={<div className="h-[420px] animate-pulse rounded-2xl bg-slate-700/20" />}>
+              <WhatIfSimulator 
+                mineId={selectedMineId}
+                mineName={mineProfile.mineName}
+                miningMethod={(mineProfile?.type || 'opencast').toLowerCase().includes('open') ? 'opencast' : 'underground'}
+                themeMode={themeMode}
+                userRole={userRole}
+              />
+            </Suspense>
           )}
 
           {/* ========================================================================= */}
@@ -3814,29 +3877,46 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                         Model weights derived from pit telemetry & weather telemetry
                       </span>
                     </div>
-                    <div className="space-y-4 pt-1">
-                      {[
-                        { label: 'EQUIPMENT DOWNTIME', pct: 42, color: '#B03A2E' },
-                        { label: 'BLASTING DELAY', pct: 28, color: '#D97706' },
-                        { label: 'RAINFALL', pct: 18, color: '#3B82F6' },
-                        { label: 'ORE GRADE', pct: 12, color: '#10B981' },
-                      ].map((item) => (
-                        <div key={item.label} className="space-y-1.5">
-                          <div className="flex justify-between items-center text-xs font-bold">
-                            <span className={`uppercase tracking-wider ${textPrimary}`}>{item.label}</span>
-                            <span className="font-mono font-black text-sm" style={{ color: item.color }}>
-                              {item.pct}% CONTRIBUTION
-                            </span>
+                    {userRole !== 'admin' ? (
+                      <div
+                        data-testid="shortfall-shap-restricted"
+                        className={`p-6 rounded-xl border border-dashed flex flex-col items-center justify-center text-center gap-2 ${
+                          isDark ? 'bg-[#14171C] border-amber-500/30 text-slate-300' : 'bg-amber-50/60 border-amber-300 text-slate-700'
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-amber-500 text-3xl">lock</span>
+                        <span className={`font-headline font-black text-xs uppercase tracking-wider ${textPrimary}`}>
+                          Restricted — Admin Access Required
+                        </span>
+                        <p className={`text-xs max-w-md ${textMuted}`}>
+                          Detailed SHAP feature attribution and internal cause contribution weights are restricted for {userRole} accounts.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="space-y-4 pt-1">
+                        {[
+                          { label: 'EQUIPMENT DOWNTIME', pct: 42, color: '#B03A2E' },
+                          { label: 'BLASTING DELAY', pct: 28, color: '#D97706' },
+                          { label: 'RAINFALL', pct: 18, color: '#3B82F6' },
+                          { label: 'ORE GRADE', pct: 12, color: '#10B981' },
+                        ].map((item) => (
+                          <div key={item.label} className="space-y-1.5">
+                            <div className="flex justify-between items-center text-xs font-bold">
+                              <span className={`uppercase tracking-wider ${textPrimary}`}>{item.label}</span>
+                              <span className="font-mono font-black text-sm" style={{ color: item.color }}>
+                                {item.pct}% CONTRIBUTION
+                              </span>
+                            </div>
+                            <div className={`w-full h-4 rounded-lg overflow-hidden border p-0.5 ${nestedBg}`}>
+                              <div
+                                className="h-full rounded-md transition-all duration-500"
+                                style={{ width: `${item.pct}%`, background: item.color }}
+                              />
+                            </div>
                           </div>
-                          <div className={`w-full h-4 rounded-lg overflow-hidden border p-0.5 ${nestedBg}`}>
-                            <div
-                              className="h-full rounded-md transition-all duration-500"
-                              style={{ width: `${item.pct}%`, background: item.color }}
-                            />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {/* CAUSE DETAILS & GAP CLOSURE CONDITIONS */}
@@ -5005,10 +5085,12 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
 
                       {/* Part C: Blasting Delay Frequency & Downtime Histogram Chart */}
                       <div className={`p-5 rounded-2xl border space-y-4 ${nestedBg} border-slate-200 dark:border-slate-800`}>
-                        <BlastingDelayHistogramEChart
-                          themeMode={themeMode}
-                          onSelectCategory={(key) => handleToggleBlastingReason(key)}
-                        />
+                        <Suspense fallback={<div className="h-[240px] animate-pulse rounded-xl bg-slate-700/20" />}>
+                          <BlastingDelayHistogramEChart
+                            themeMode={themeMode}
+                            onSelectCategory={(key) => handleToggleBlastingReason(key)}
+                          />
+                        </Suspense>
                       </div>
 
                       {/* Section 2 Action Bar */}
@@ -5719,7 +5801,7 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
                   </h3>
 
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs font-mono">
+                    <table className={`w-full text-left text-xs font-mono ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
                       <thead>
                         <tr className={`border-b uppercase ${borderDivider} ${textMuted}`}>
                           <th className="py-2.5 px-3">Date/Time</th>
@@ -5799,13 +5881,15 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
           {/* ========================================================================= */}
           {activeTab === 'portfolio-view' && (
             <div className="space-y-8 animate-in fade-in duration-300">
-              <PortfolioView
-                isDark={isDark}
-                onOpenMine={(mineId) => {
-                  setSelectedMineId(mineId);
-                  setActiveTab('overview');
-                }}
-              />
+              <Suspense fallback={<div className="h-[420px] animate-pulse rounded-2xl bg-slate-700/20" />}>
+                <PortfolioView
+                  isDark={isDark}
+                  onOpenMine={(mineId) => {
+                    setSelectedMineId(mineId);
+                    setActiveTab('overview');
+                  }}
+                />
+              </Suspense>
             </div>
           )}
 
@@ -5814,10 +5898,12 @@ export const MineWorkspace: React.FC<MineWorkspaceProps> = ({
           {/* ========================================================================= */}
           {activeTab === 'customer-view' && (
             <div className="space-y-8 animate-in fade-in duration-300">
-              <CustomerView
-                isDark={isDark}
-                onNavigateTab={(tab) => setActiveTab(tab as OverviewTab)}
-              />
+              <Suspense fallback={<div className="h-[420px] animate-pulse rounded-2xl bg-slate-700/20" />}>
+                <CustomerView
+                  isDark={isDark}
+                  onNavigateTab={(tab) => setActiveTab(tab as OverviewTab)}
+                />
+              </Suspense>
             </div>
           )}
 

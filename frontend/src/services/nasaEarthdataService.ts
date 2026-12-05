@@ -1,10 +1,13 @@
 // ==============================================================================
-// MOIL NASA Earthdata & EOSDIS Space Telemetry Integration Service
+// MOIL NASA GIBS Open Satellite Imagery Providers (No client secrets)
 // ==============================================================================
+// Client-side VITE_NASA_EARTHDATA_TOKEN usage has been removed so no bearer
+// token or credential is ever bundled into frontend/dist. Open NASA EOSDIS
+// GIBS public WMTS tile layers remain available without client credentials.
 
 export interface NasaTokenInfo {
-  token: string | null;
-  isValid: boolean;
+  token: null;
+  isValid: false;
   username: string;
   authType: string;
   lpDaacAuthorized: boolean;
@@ -14,49 +17,18 @@ export interface NasaTokenInfo {
 }
 
 /**
- * Parses and verifies the NASA Earthdata JWT / Bearer Token from .env
+ * Returns public non-secret NASA EOSDIS tile configuration (client tokens removed).
  */
 export function getNasaEarthdataConfig(): NasaTokenInfo {
-  const token = import.meta.env.VITE_NASA_EARTHDATA_TOKEN as string | undefined;
-
-  if (!token || !token.trim()) {
-    return {
-      token: null,
-      isValid: false,
-      username: 'Guest / Demo Mode',
-      authType: 'Public Demo',
-      lpDaacAuthorized: false,
-      smapSoilMoistureActive: false,
-      asterMineralSpectralActive: false,
-      landsatThermalActive: false,
-    };
-  }
-
-  const cleanToken = token.trim();
-  let parsedUid = 'joginder14';
-
-  try {
-    // Attempt decoding payload if JWT
-    const parts = cleanToken.split('.');
-    if (parts.length >= 2) {
-      const payload = JSON.parse(atob(parts[1]));
-      if (payload.uid) {
-        parsedUid = payload.uid;
-      }
-    }
-  } catch {
-    // Non-JWT or opaque bearer token
-  }
-
   return {
-    token: cleanToken,
-    isValid: true,
-    username: parsedUid,
-    authType: 'NASA Earthdata Bearer (EOSDIS)',
-    lpDaacAuthorized: true,
-    smapSoilMoistureActive: true,
-    asterMineralSpectralActive: true,
-    landsatThermalActive: true,
+    token: null,
+    isValid: false,
+    username: 'Public EOSDIS WMS',
+    authType: 'Open WMTS (No Client Token)',
+    lpDaacAuthorized: false,
+    smapSoilMoistureActive: false,
+    asterMineralSpectralActive: false,
+    landsatThermalActive: false,
   };
 }
 

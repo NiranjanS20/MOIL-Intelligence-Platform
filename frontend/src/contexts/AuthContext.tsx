@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
 import { type AuthUser, getStoredUser, logoutUser } from '../services/authService';
+import { clearClientCache } from '../services/apiClient';
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -17,11 +18,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<AuthUser | null>(() => getStoredUser());
 
   const setUser = useCallback((u: AuthUser | null) => {
+    clearClientCache();
     setUserState(u);
   }, []);
 
   const logout = useCallback(() => {
     logoutUser();
+    clearClientCache();
     setUserState(null);
   }, []);
 

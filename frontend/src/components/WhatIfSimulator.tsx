@@ -1,7 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { apiGet, apiPost } from '../services/apiClient';
 import { WhatIfBoundsResponse, WhatIfSimulateResponse } from '../types/whatif';
-import { WhatIfSensitivityEChart } from './WhatIfSensitivityEChart';
+
+const WhatIfSensitivityEChart = lazy(() =>
+  import('./WhatIfSensitivityEChart').then((m) => ({ default: m.WhatIfSensitivityEChart }))
+);
 
 interface WhatIfSimulatorProps {
   mineId: string;
@@ -46,6 +49,20 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const requestIdRef = useRef<number>(0);
+
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      if (abortRef.current) abortRef.current.abort();
+    };
+  }, []);
+
+  const roundToStep = (value: number, step: number): number => {
+    const rounded = Math.round(value / step) * step;
+    const decimals = (step.toString().split('.')[1] || '').length;
+    return Number(rounded.toFixed(decimals));
+  };
 
   const runSimulation = async (
     eq = equipmentUptime,
@@ -56,7 +73,15 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({
   ) => {
     if (!bounds) return;
     if (abortRef.current) abortRef.current.abort();
-    abortRef.current = new AbortController();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const reqId = ++requestIdRef.current;
+
+    const eqRounded = roundToStep(eq, 0.5);
+    const plRounded = roundToStep(pl, 0.5);
+    const blRounded = roundToStep(bl, 1);
+    const raRounded = roundToStep(ra, 0.5);
+    const tgtRounded = tgt !== null && Number.isFinite(tgt) ? roundToStep(tgt, 1) : null;
 
     setSimLoading(true);
     setSimError(null);
@@ -65,21 +90,26 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({
       const data = await apiPost<WhatIfSimulateResponse>(
         `/whatif/${mineId}/simulate`,
         {
-          equipment_uptime_pct: eq,
-          plant_availability_pct: pl,
-          blasting_delay_days: bl,
-          rainfall_mm: ra,
-          target_tons_per_day_override: tgt,
+          equipment_uptime_pct: eqRounded,
+          plant_availability_pct: plRounded,
+          blasting_delay_days: blRounded,
+          rainfall_mm: raRounded,
+          target_tons_per_day_override: tgtRounded,
         },
-        abortRef.current.signal
+        controller.signal,
+        { preserveCache: true }
       );
-      setResult(data);
+      if (reqId === requestIdRef.current) {
+        setResult(data);
+      }
     } catch (err: any) {
-      if (err.name !== 'AbortError') {
+      if (err.name !== 'AbortError' && reqId === requestIdRef.current) {
         setSimError(err.message || 'Simulation failed');
       }
     } finally {
-      setSimLoading(false);
+      if (reqId === requestIdRef.current) {
+        setSimLoading(false);
+      }
     }
   };
 
@@ -578,7 +608,9 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({
           {/* Sensitivity Chart */}
           {hasUserInput && result && (
             <div className={`p-4 rounded-xl border ${cardBg}`}>
-              <WhatIfSensitivityEChart result={result} themeMode={themeMode} />
+              <Suspense fallback={<div className="h-[260px] animate-pulse rounded-lg bg-slate-700/20" />}>
+                <WhatIfSensitivityEChart result={result} themeMode={themeMode} />
+              </Suspense>
             </div>
           )}
 

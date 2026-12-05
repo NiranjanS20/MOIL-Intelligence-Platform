@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, lazy, Suspense } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { getStoredUser } from './services/authService';
 import { Navbar, type PortalRoute } from './components/Navbar';
@@ -11,11 +11,22 @@ import { CTASection } from './components/CTASection';
 import { Footer } from './components/Footer';
 import { ServiceModal } from './components/ServiceModal';
 import { MineDetailModal } from './components/MineDetailModal';
-import { MineSelectionPage } from './components/MineSelectionPage';
-import { MineWorkspace } from './components/MineWorkspace';
-import { LoginPage } from './components/LoginPage';
-import { IndustryViewerDashboard } from './components/IndustryViewerDashboard';
-import { AdminControlCenter } from './components/AdminControlCenter';
+
+const MineSelectionPage = lazy(() =>
+  import('./components/MineSelectionPage').then((m) => ({ default: m.MineSelectionPage }))
+);
+const MineWorkspace = lazy(() =>
+  import('./components/MineWorkspace').then((m) => ({ default: m.MineWorkspace }))
+);
+const LoginPage = lazy(() =>
+  import('./components/LoginPage').then((m) => ({ default: m.LoginPage }))
+);
+const IndustryViewerDashboard = lazy(() =>
+  import('./components/IndustryViewerDashboard').then((m) => ({ default: m.IndustryViewerDashboard }))
+);
+const AdminControlCenter = lazy(() =>
+  import('./components/AdminControlCenter').then((m) => ({ default: m.AdminControlCenter }))
+);
 
 // Inner app that has access to AuthContext
 function AppInner() {
@@ -143,71 +154,73 @@ function AppInner() {
 
       {/* Main Content */}
       <main>
-        {/* LOGIN PAGE */}
-        {currentRoute === 'login' && (
-          <LoginPage onNavigate={handleNavigate} />
-        )}
+        <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-sm font-semibold opacity-70">Loading MOIL Workspace...</div>}>
+          {/* LOGIN PAGE */}
+          {currentRoute === 'login' && (
+            <LoginPage onNavigate={handleNavigate} />
+          )}
 
-        {/* LANDING PAGE */}
-        {currentRoute === 'landing' && (
-          <>
-            <Hero
-              onExploreClick={() => handleNavigate(getRoleLandingRoute())}
+          {/* LANDING PAGE */}
+          {currentRoute === 'landing' && (
+            <>
+              <Hero
+                onExploreClick={() => handleNavigate(getRoleLandingRoute())}
+              />
+              <ValuePropSection />
+              <WhatWeAreSolvingSection />
+              <MineCardSection
+                onOpenMineModal={(mine) => {
+                  if (mine && mine.id) {
+                    const targetId = mine.id === 'mansar' ? 'munsar' : mine.id;
+                    handleNavigate(`workspace/${targetId}` as PortalRoute);
+                  } else {
+                    handleNavigate(getRoleLandingRoute());
+                  }
+                }}
+              />
+              <ServicesSection onSelectService={(service) => setSelectedService(service)} />
+              <CTASection onCTAClick={() => handleNavigate(getRoleLandingRoute())} />
+            </>
+          )}
+
+          {/* MINE SELECTION PAGE */}
+          {currentRoute === 'mine-selection' && (
+            <MineSelectionPage
+              onNavigate={handleNavigate}
+              themeMode={themeMode}
+              onToggleTheme={handleToggleTheme}
             />
-            <ValuePropSection />
-            <WhatWeAreSolvingSection />
-            <MineCardSection
-              onOpenMineModal={(mine) => {
-                if (mine && mine.id) {
-                  const targetId = mine.id === 'mansar' ? 'munsar' : mine.id;
-                  handleNavigate(`workspace/${targetId}` as PortalRoute);
-                } else {
-                  handleNavigate(getRoleLandingRoute());
-                }
-              }}
+          )}
+
+          {/* WORKSPACE PAGES */}
+          {currentRoute.startsWith('workspace/') && (
+            <MineWorkspace
+              onNavigate={handleNavigate}
+              themeMode={themeMode}
+              onToggleTheme={handleToggleTheme}
+              initialMineId={currentRoute.replace('workspace/', '')}
+              userRole={user?.role ?? 'site_manager'}
             />
-            <ServicesSection onSelectService={(service) => setSelectedService(service)} />
-            <CTASection onCTAClick={() => handleNavigate(getRoleLandingRoute())} />
-          </>
-        )}
+          )}
 
-        {/* MINE SELECTION PAGE */}
-        {currentRoute === 'mine-selection' && (
-          <MineSelectionPage
-            onNavigate={handleNavigate}
-            themeMode={themeMode}
-            onToggleTheme={handleToggleTheme}
-          />
-        )}
+          {/* INDUSTRY VIEWER DASHBOARD */}
+          {currentRoute === 'industry-viewer' && (
+            <IndustryViewerDashboard
+              onNavigate={handleNavigate}
+              themeMode={themeMode}
+              onToggleTheme={handleToggleTheme}
+            />
+          )}
 
-        {/* WORKSPACE PAGES */}
-        {currentRoute.startsWith('workspace/') && (
-          <MineWorkspace
-            onNavigate={handleNavigate}
-            themeMode={themeMode}
-            onToggleTheme={handleToggleTheme}
-            initialMineId={currentRoute.replace('workspace/', '')}
-            userRole={user?.role ?? 'site_manager'}
-          />
-        )}
-
-        {/* INDUSTRY VIEWER DASHBOARD */}
-        {currentRoute === 'industry-viewer' && (
-          <IndustryViewerDashboard
-            onNavigate={handleNavigate}
-            themeMode={themeMode}
-            onToggleTheme={handleToggleTheme}
-          />
-        )}
-
-        {/* ADMIN CONTROL CENTER */}
-        {currentRoute === 'admin-control-center' && (
-          <AdminControlCenter
-            onNavigate={handleNavigate}
-            themeMode={themeMode}
-            onToggleTheme={handleToggleTheme}
-          />
-        )}
+          {/* ADMIN CONTROL CENTER */}
+          {currentRoute === 'admin-control-center' && (
+            <AdminControlCenter
+              onNavigate={handleNavigate}
+              themeMode={themeMode}
+              onToggleTheme={handleToggleTheme}
+            />
+          )}
+        </Suspense>
       </main>
 
       {/* Footer */}

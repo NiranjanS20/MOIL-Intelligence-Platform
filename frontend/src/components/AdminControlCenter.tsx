@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { type PortalRoute } from './Navbar';
 import { useAuth } from '../contexts/AuthContext';
 import { MOIL_MINES } from '../data/minesData';
-import { apiPostRaw } from '../services/apiClient';
+import { apiPostRaw, clearClientCache } from '../services/apiClient';
 import { MineProspectivityIntelligence } from './MineProspectivityIntelligence';
 
 interface AdminControlCenterProps {
@@ -574,6 +574,7 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
     setAlerts((prev) =>
       prev.map((a) => (a.id === id ? { ...a, status: 'ACKNOWLEDGED' } : a))
     );
+    clearClientCache();
     triggerNotification(`Alert ${id} acknowledged. Recorded in operational chain.`);
   };
 
@@ -581,6 +582,7 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
     setAlerts((prev) =>
       prev.map((a) => (a.id === id ? { ...a, status: 'RESOLVED' } : a))
     );
+    clearClientCache();
     triggerNotification(`Alert ${id} marked as RESOLVED. Dispatched to Site Manager.`);
   };
 
@@ -1692,7 +1694,7 @@ export const AdminControlCenter: React.FC<AdminControlCenterProps> = ({
               isDark ? 'bg-[#151922] border-[#00387A]' : 'bg-white border-[#002452]'
             }`}>
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+                <table className={`w-full text-left text-xs ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
                   {/* Table Header with Signature Dark Blue Background */}
                   <thead className="bg-[#002452] text-white border-b border-[#00387A] text-[11px] font-black uppercase tracking-wider">
                     <tr>
