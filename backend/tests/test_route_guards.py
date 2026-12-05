@@ -31,12 +31,8 @@ PUBLIC_ROUTE_ALLOWLIST = {
     ("POST", "/api/v1/auth/login"),
     ("GET", "/api/v1/auth/me"),
     ("GET", "/api/v1/health"),
-    ("POST", "/api/v1/mines/model-predict"),
-    ("POST", "/api/v1/prospectivity/model-predict"),
     ("GET", "/api/v1/weather"),
     ("GET", "/api/v1/weather/{mine_id}"),
-    ("GET", "/api/v1/reports/download/{report_id}"),
-    ("GET", "/api/v1/reports/{report_id}"),
 }
 
 

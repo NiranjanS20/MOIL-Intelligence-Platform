@@ -157,12 +157,17 @@ def test_weather_endpoint_offline_and_lkg_fallback(client):
 
 def test_reports_return_clean_503_when_postgres_down(client):
     """When PostgreSQL is unreachable, report endpoints return HTTP 503 instead of 500."""
+    import uuid
     admin_tok = generate_demo_token("admin", "Admin User")
     hdrs = {"Authorization": f"Bearer {admin_tok}"}
+    valid_uuid = str(uuid.uuid4())
 
-    r_status = client.get("/api/v1/reports/RPT-DONGRI-2026", headers=hdrs)
+    r_status = client.get(f"/api/v1/reports/{valid_uuid}", headers=hdrs)
     assert r_status.status_code == 503
     assert "unavailable" in r_status.json()["detail"].lower()
+
+    r_dl = client.get(f"/api/v1/reports/download/{valid_uuid}", headers=hdrs)
+    assert r_dl.status_code == 503
 
     r_admin = client.post("/api/v1/reports/admin/dongri-buzurg?period_start=2026-09-01&period_end=2026-09-30", headers=hdrs)
     assert r_admin.status_code == 503
@@ -170,5 +175,5 @@ def test_reports_return_clean_503_when_postgres_down(client):
     r_ind = client.post("/api/v1/reports/industry?period_start=2026-09-01&period_end=2026-09-30", headers=hdrs)
     assert r_ind.status_code == 503
 
-    r_arch = client.patch("/api/v1/reports/RPT-DONGRI-2026/archive", headers=hdrs)
+    r_arch = client.patch(f"/api/v1/reports/{valid_uuid}/archive", headers=hdrs)
     assert r_arch.status_code == 503

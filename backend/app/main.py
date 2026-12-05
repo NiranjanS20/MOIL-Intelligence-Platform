@@ -48,6 +48,7 @@ weather_background_loop._latest = None
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    settings.validate_runtime_security()
     # --- STARTUP: Local disk reads only (fast, deterministic) ---
     model_registry.verify_artifacts()
     data_registry.verify_artifacts()

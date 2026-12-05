@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 from app.core.security import generate_demo_token
 
@@ -44,11 +44,12 @@ class LoginResponse(BaseModel):
 
 
 @router.post("/login", response_model=LoginResponse)
-def login(req: LoginRequest):
+def login(req: LoginRequest, response: Response):
     """
     Authenticate a user and return a signed JWT.
     Role is determined server-side — no client-provided role claim accepted.
     """
+    response.headers["Cache-Control"] = "no-store"
     user = DEMO_USERS.get(req.username.strip().lower())
     if not user or user["password"] != req.password:
         raise HTTPException(status_code=401, detail="Invalid username or password")

@@ -123,7 +123,10 @@ Keep the output technical, formatted in clean paragraphs, and under 200 words.
     }
 
 
-@router.post("/model-predict")
+@router.post(
+    "/model-predict",
+    dependencies=[Depends(require_role(["admin", "site_manager"]))],
+)
 def predict_ore_grade(req: SubsurfacePredictRequest):
     """
     Invokes the real trained Model 1 Regressor and Classifier

@@ -135,3 +135,91 @@ def test_cache_immutability_after_site_manager_calls(client):
     res_admin = client.get("/api/v1/mines/dongri-buzurg/workspace", headers={"Authorization": f"Bearer {admin_token}"})
     assert res_admin.status_code == 200
     assert len(res_admin.json()["data"]["riskContributors"]) > 0
+
+
+def test_industry_viewer_403_on_all_operational_routes_except_gemini(client):
+    """
+    industry_viewer receives 403 on EVERY operational route (mine GETs, whatif bounds/simulate,
+    admin routes, and model-predict), while Gemini interpret allows any authenticated role.
+    """
+    ind_token = generate_demo_token("industry_viewer", "Tata Steel")
+    hdrs = {"Authorization": f"Bearer {ind_token}"}
+
+    # All operational GET routes
+    for tpl in MINE_GET_ROUTES:
+        assert client.get(tpl.format(mine_id="dongri-buzurg"), headers=hdrs).status_code == 403
+    assert client.get("/api/v1/whatif/dongri-buzurg/bounds", headers=hdrs).status_code == 403
+    assert client.get("/api/v1/admin/overview", headers=hdrs).status_code == 403
+    assert client.get("/api/v1/admin/model-governance", headers=hdrs).status_code == 403
+    assert client.get("/api/v1/admin/system-health", headers=hdrs).status_code == 403
+
+    # Operational POST routes (whatif simulate + both model-predict aliases)
+    assert client.post("/api/v1/whatif/dongri-buzurg/simulate", json=WHATIF_PAYLOAD, headers=hdrs).status_code == 403
+    pred_payload = {"latitude": 21.55, "longitude": 79.70}
+    assert client.post("/api/v1/mines/model-predict", json=pred_payload, headers=hdrs).status_code == 403
+    assert client.post("/api/v1/prospectivity/model-predict", json=pred_payload, headers=hdrs).status_code == 403
+
+    # Gemini interpret exception (both aliases allow any authenticated role)
+    gem_payload = {
+        "latitude": 21.55, "longitude": 79.70, "site_name": "Dongri Buzurg",
+        "peak_grade_pct": 42.0, "seam_center_m": 160, "overburden_m": 40,
+        "boreholes": [{"id": "DH-01", "depth": 300, "dip": 85}],
+    }
+    assert client.post("/api/v1/mines/gemini-interpret", json=gem_payload, headers=hdrs).status_code == 200
+    assert client.post("/api/v1/prospectivity/gemini-interpret", json=gem_payload, headers=hdrs).status_code == 200
+
+
+@pytest.mark.anyio
+async def test_deps_require_role_behavior_matches_before_vs_after_for_other_roles():
+    """
+    Proves that updating deps.py line 39 preserves exact pre-change authorization outcomes
+    across all non-industry_viewer roles and mine scopes.
+    """
+    from fastapi import HTTPException
+    from starlette.requests import Request
+    from app.api.v1.deps import require_role
+
+    def legacy_outcome(allowed_roles, role, assigned_mine_id, path_mine_id):
+        if role not in allowed_roles:
+            return 403
+        if role == "site_manager":
+            am = (assigned_mine_id or "dongri-buzurg").lower().replace(" ", "-").replace("_", "-")
+            if path_mine_id:
+                pm = path_mine_id.lower().replace(" ", "-").replace("_", "-")
+                if am != pm:
+                    return 403
+        if role == "industry_viewer" and "site_manager" in allowed_roles:
+            return 403
+        return 200
+
+    allowed_sets = (
+        ["admin"],
+        ["admin", "site_manager"],
+        ["admin", "industry_viewer"],
+        ["admin", "site_manager", "industry_viewer"],
+    )
+    roles_to_test = [
+        ("admin", None),
+        ("site_manager", "dongri-buzurg"),
+        ("site_manager", "tirodi"),
+        ("unknown_role", "dongri-buzurg"),
+    ]
+    path_mines = [None, "dongri-buzurg", "dongri_buzurg", "tirodi"]
+
+    for allowed in allowed_sets:
+        checker = require_role(allowed)
+        for role, assigned in roles_to_test:
+            for pm in path_mines:
+                scope = {"type": "http", "path": "/test", "headers": [], "path_params": ({"mine_id": pm} if pm else {})}
+                req = Request(scope)
+                user = {"role": role, "assigned_mine_id": assigned}
+                try:
+                    await checker(req, user)
+                    actual = 200
+                except HTTPException as exc:
+                    actual = exc.status_code
+                expected = legacy_outcome(allowed, role, assigned, pm)
+                assert actual == expected, (
+                    f"Parity mismatch for allowed={allowed}, role={role}, assigned={assigned}, pm={pm}: "
+                    f"got {actual}, expected {expected}"
+                )

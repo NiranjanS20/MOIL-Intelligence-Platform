@@ -1,15 +1,19 @@
+from pydantic import model_validator
 from pydantic_settings import BaseSettings
 from typing import List
 import os
 
+DEFAULT_DEV_JWT_SECRET = "moil-sih-2026-super-secret-key-change-in-prod"
+
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "Dongri Buzurg AI Backend"
+    ENV: str = "local"
 
     # comma separated string -> list
     ALLOWED_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,http://localhost:5175,http://127.0.0.1:5175,http://localhost:3000,http://127.0.0.1:3000"
 
-    JWT_SECRET: str = "moil-sih-2026-super-secret-key-change-in-prod"
+    JWT_SECRET: str = DEFAULT_DEV_JWT_SECRET
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRE_HOURS: int = 8
 
@@ -37,6 +41,16 @@ class Settings(BaseSettings):
     @property
     def gemini_models_list(self) -> List[str]:
         return [m.strip() for m in self.GEMINI_MODELS.split(",") if m.strip()]
+
+    @model_validator(mode="after")
+    def validate_runtime_security(self) -> "Settings":
+        env_name = (self.ENV or "").strip().lower()
+        if env_name != "local":
+            if not self.JWT_SECRET or self.JWT_SECRET == DEFAULT_DEV_JWT_SECRET:
+                raise ValueError(
+                    "Default or empty JWT_SECRET is forbidden outside ENV=local. Set a strong JWT_SECRET."
+                )
+        return self
 
     class Config:
         env_file = (
