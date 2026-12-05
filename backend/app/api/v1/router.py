@@ -9,6 +9,7 @@ from app.api.v1.shortfall import router as shortfall_router
 from app.api.v1.cause_analysis import router as cause_analysis_router
 from app.api.v1.corrective_action import router as corrective_action_router
 from app.api.v1.admin import router as admin_router
+from app.api.v1.weather import router as weather_router
 from app.reporting.routes import router as reporting_router
 
 api_router = APIRouter()
@@ -24,5 +25,6 @@ api_router.include_router(cause_analysis_router, prefix="/mines", tags=["Feature
 api_router.include_router(corrective_action_router, prefix="/mines", tags=["Feature 5: Corrective Actions"])
 api_router.include_router(whatif_router, prefix="/whatif", tags=["Feature 6: What-If Simulation"])
 api_router.include_router(admin_router, prefix="/admin", tags=["Admin Governance"])
+api_router.include_router(weather_router, prefix="/weather", tags=["Weather Telemetry"])
 api_router.include_router(reporting_router, tags=["Reporting"])
 

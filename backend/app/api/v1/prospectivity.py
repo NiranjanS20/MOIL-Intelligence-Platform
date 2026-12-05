@@ -1,19 +1,24 @@
 import os
+import datetime
 from typing import List, Dict, Any, Optional
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
+
 from app.services.workspace_service import get_workspace
-from app.core.security import require_role
-from app.core.config import settings
+from app.api.v1.deps import require_role
 from app.services.model_registry import get_model_registry
+from app.services.gemini_service import generate_text
+from app.schemas.responses import Envelope, ResponseMeta
 
 router = APIRouter()
+
 
 class BoreholeIntercept(BaseModel):
     id: str
     dist: float
     depth: float
     dip: float
+
 
 class GeminiInterpretRequest(BaseModel):
     latitude: float
@@ -24,6 +29,7 @@ class GeminiInterpretRequest(BaseModel):
     overburden_m: int
     boreholes: List[Dict[str, Any]]
 
+
 class SubsurfacePredictRequest(BaseModel):
     latitude: float
     longitude: float
@@ -32,8 +38,6 @@ class SubsurfacePredictRequest(BaseModel):
     gravity_anomaly: Optional[float] = 145.0
     magnetic_nt: Optional[float] = 320.0
 
-import datetime
-from app.schemas.responses import Envelope, ResponseMeta
 
 @router.get("/{mine_id}/prospectivity", dependencies=[Depends(require_role(["admin", "site_manager"]))])
 def get_prospectivity(mine_id: str):
@@ -56,15 +60,15 @@ def get_prospectivity(mine_id: str):
         raise HTTPException(status_code=404, detail=str(e))
 
 
-@router.post("/gemini-interpret")
+@router.post(
+    "/gemini-interpret",
+    dependencies=[Depends(require_role(["admin", "site_manager", "industry_viewer"]))],
+)
 async def interpret_subsurface(req: GeminiInterpretRequest):
     """
-    Geological interpretation copilot powered by Google Gemini Pro / Flash.
-    Analyzes cross-section strike, true vertical depth, borehole logs,
-    and ore grade distributions with DGMS/IBM compliance recommendations.
+    Geological interpretation copilot powered by Google Gemini via generate_text() adapter.
+    Includes canonical SHA-256 prompt caching, in-flight coalescing, and deterministic fallback.
     """
-    api_key = settings.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY", "").strip()
-
     prompt = f"""
 You are the Chief Mining Geologist for MOIL Limited specializing in Central Indian manganese ore formations (Sausar Group / Mansar Formation).
 Analyze the following subsurface 0-400m cross-section sampling:
@@ -81,29 +85,16 @@ Provide a concise, 3-paragraph operational assessment:
 Keep the output technical, formatted in clean paragraphs, and under 200 words.
 """
 
-    if api_key:
-        try:
-            import google.generativeai as genai
-            genai.configure(api_key=api_key)
-            
-            # Try gemini-1.5-flash first for rapid low-latency response, fallback to gemini-1.5-pro or gemini-pro
-            model_names = ["gemini-1.5-flash", "gemini-1.5-pro", "gemini-2.0-flash", "gemini-pro"]
-            last_err = None
-            for m_name in model_names:
-                try:
-                    model = genai.GenerativeModel(m_name)
-                    response = model.generate_content(prompt)
-                    if response and response.text:
-                        return {
-                            "interpretation": response.text.strip(),
-                            "source": f"Google Gemini ({m_name})",
-                            "status": "LIVE_AI"
-                        }
-                except Exception as ex:
-                    last_err = ex
-                    continue
-        except Exception as e:
-            print(f"Gemini API invocation error: {e}")
+    result = await generate_text(prompt, timeout_s=5.0)
+    if result.get("text"):
+        return {
+            "interpretation": result["text"],
+            "source": result["source"],
+            "status": result["status"],
+            "cache_hit": result.get("cache_hit", False),
+            "latency_ms": result.get("latency_ms", 0.0),
+            "as_of": result.get("as_of"),
+        }
 
     # Domain-expert technical synthesis fallback (guarantees continuous demo uptime if no API key or network block)
     bh_summary = ", ".join([f"{bh.get('id', 'BH')}: {bh.get('depth', 0)}m @ {bh.get('dip', 85)}°" for bh in req.boreholes[:3]])
@@ -123,9 +114,14 @@ Keep the output technical, formatted in clean paragraphs, and under 200 words.
     return {
         "interpretation": fallback_text,
         "source": "MOIL Central Geological Engine (Deterministic Sausar Model)",
-        "status": "CALIBRATED_FALLBACK" if not api_key else "FALLBACK_ACTIVATED",
-        "api_key_configured": bool(api_key)
+        "status": result.get("status", "CALIBRATED_FALLBACK"),
+        "fallback_reason": result.get("fallback_reason", "error"),
+        "api_key_configured": result.get("api_key_configured", False),
+        "cache_hit": False,
+        "latency_ms": result.get("latency_ms", 0.0),
+        "as_of": result.get("as_of"),
     }
+
 
 @router.post("/model-predict")
 def predict_ore_grade(req: SubsurfacePredictRequest):
@@ -147,7 +143,7 @@ def predict_ore_grade(req: SubsurfacePredictRequest):
         # Model 1 regressor prediction
         feat_vector = np.array([[req.bench_level_m, req.spectral_ndvi, req.gravity_anomaly, req.magnetic_nt]])
         mno_pred = float(registry.model1_pooled_reg.predict(feat_vector)[0])
-        
+
         p_class = "HIGH" if mno_pred >= 40.0 else ("MEDIUM" if mno_pred >= 34.0 else "LOW")
         return {
             "prospectivityClass": p_class,

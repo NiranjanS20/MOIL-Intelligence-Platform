@@ -13,8 +13,8 @@ def test_directionality_blasting_delay():
     
     assert higher_delay_sim["predicted_production_tons"] < base_sim["predicted_production_tons"]
 
-def test_whatif_bounds_endpoint(client):
-    response = client.get("/api/v1/whatif/dongri-buzurg/bounds")
+def test_whatif_bounds_endpoint(client, admin_token_headers):
+    response = client.get("/api/v1/whatif/dongri-buzurg/bounds", headers=admin_token_headers)
     assert response.status_code == 200
     data = response.json()["data"]
     assert "drivers" in data
